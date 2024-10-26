@@ -2,7 +2,7 @@ from .base import *
 
 DEBUG = False
 
-ALLOWED_HOSTS = ['yourproductiondomain.com']
+ALLOWED_HOSTS = ['']
 
 # База даних для продакшена
 DATABASES = {

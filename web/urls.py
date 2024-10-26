@@ -1,6 +1,6 @@
 from django.urls import path
 from django.shortcuts import redirect
-from core.views.web_views import (
+from web.views import (
     SignupView, LoginView, LogoutView, ProfileView, EditProfileView, UserProfileView,
     FeedView, PostView, EditPostView, CommentView, EditCommentView, TagPostView,
     EditTagPostView, TagCommentView, EditTagCommentView, LikePostView, LikeCommentView,

@@ -19,6 +19,6 @@ from django.urls import path, include
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', include('core.urls.web_urls')), # Маршрутизація для веб-версії
-    path('api/v1/', include('core.urls.api_urls')), # Маршрутизація для REST API
+    path('', include('web.urls')), # Маршрутизація для веб-версії
+    path('api/v1/', include('api.urls')), # Маршрутизація для REST API
 ]

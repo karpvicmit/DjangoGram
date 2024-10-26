@@ -1,6 +1,14 @@
 from rest_framework.views import APIView
 from django.http import JsonResponse
 
+
+class RootAPI(APIView):
+    def get(self, request):
+        return JsonResponse({
+            "message": "Welcome to DjangoGramm API v1",
+            "version": "v1",
+        })
+
 # 3.2.1 Реєстрація та аутентифікація
 class SignupAPI(APIView):
     def post(self, request):

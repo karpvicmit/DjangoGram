@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 env = environ.Env()
 environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 
-DJANGO_SETTINGS_MODULE = env("DJANGO_SETTINGS_MODULE", default="DjangoGramm.settings.local")
+DJANGO_SETTINGS_MODULE = env("DJANGO_SETTINGS_MODULE", default="DjangoGramm.settings.development")
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = 'django-insecure-$papsyb(**oj^0+3hw(zar6ou78au!i%1e2s80#yg_8abkwncb'
@@ -28,7 +28,9 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
-    'core'
+    'core',
+    'web',
+    'api'
 ]
 
 MIDDLEWARE = [

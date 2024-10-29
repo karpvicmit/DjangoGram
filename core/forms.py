@@ -1,12 +1,26 @@
 from django import forms
-from core.models import Post, Comment
+from django.contrib.auth.forms import UserCreationForm
+from .models import User, Profile
 
-class PostForm(forms.ModelForm):
-    class Meta:
-        model = Post
-        fields = ['content']
+class CustomUserCreationForm(UserCreationForm):
+    email = forms.EmailField(required=True, help_text="Required. Enter a valid email address.")
+    full_name = forms.CharField(required=True, max_length=100)
+    bio = forms.CharField(widget=forms.Textarea, required=False)
+    avatar = forms.ImageField(required=False)
 
-class CommentForm(forms.ModelForm):
     class Meta:
-        model = Comment
-        fields = ['content']
+        model = User
+        fields = ("username", "email", "password1", "password2", "full_name", "bio", "avatar")
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.email = self.cleaned_data["email"]
+        if commit:
+            user.save()
+            Profile.objects.create(
+                user=user,
+                full_name=self.cleaned_data["full_name"],
+                bio=self.cleaned_data["bio"],
+                avatar=self.cleaned_data["avatar"]
+            )
+        return user

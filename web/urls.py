@@ -1,16 +1,17 @@
 from django.urls import path
 from django.shortcuts import redirect
 from web.views import (
-    SignupView, LoginView, LogoutView, ProfileView, EditProfileView, UserProfileView,
+    SignupView, ConfirmEmailView, LoginView, LogoutView, ProfileView, EditProfileView, UserProfileView,
     FeedView, PostView, EditPostView, CommentView, EditCommentView, TagPostView,
     EditTagPostView, TagCommentView, EditTagCommentView, LikePostView, LikeCommentView,
     FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView
 )
 
 urlpatterns = [
-    path('', lambda request: redirect('feed/')),
+    path('', lambda request: redirect('login')),
     # 3.1.1 Реєстрація та аутентифікація
     path('auth/signup/', SignupView.as_view(), name='signup'),
+    path('confirm_email/<str:token>/', ConfirmEmailView.as_view(), name='confirm_email'),
     path('auth/login/', LoginView.as_view(), name='login'),
     path('auth/logout/', LogoutView.as_view(), name='logout'),
 

@@ -1,17 +1,19 @@
 from django.urls import path
 from django.shortcuts import redirect
 from web.views import (
-    SignupView, ConfirmEmailView, LoginView, LogoutView, ProfileView, EditProfileView, UserProfileView,
+    SignupView, LoginView, LogoutView, ProfileView, EditProfileView, UserProfileView,
     FeedView, PostView, EditPostView, CommentView, EditCommentView, TagPostView,
     EditTagPostView, TagCommentView, EditTagCommentView, LikePostView, LikeCommentView,
     FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView
 )
 
+from django.conf import settings
+from django.conf.urls import include
+
 urlpatterns = [
     path('', lambda request: redirect('login')),
     # 3.1.1 Реєстрація та аутентифікація
     path('auth/signup/', SignupView.as_view(), name='signup'),
-    path('confirm_email/<str:token>/', ConfirmEmailView.as_view(), name='confirm_email'),
     path('auth/login/', LoginView.as_view(), name='login'),
     path('auth/logout/', LogoutView.as_view(), name='logout'),
 
@@ -65,3 +67,9 @@ urlpatterns = [
     path('messages/<int:message_id>/edit/', EditMessageView.as_view(), name='edit_message'),
     path('messages/<int:message_id>/delete/', EditMessageView.as_view(), name='delete_message'),
 ]
+
+if settings.DEBUG:
+    import debug_toolbar
+    urlpatterns += [
+        path('__debug__/', include(debug_toolbar.urls)),
+    ]

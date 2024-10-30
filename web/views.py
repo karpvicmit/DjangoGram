@@ -1,33 +1,15 @@
 from django.views import View
-from django.conf import settings
-from django.http import JsonResponse, HttpResponseBadRequest
+from django.http import JsonResponse
 from django.shortcuts import render, redirect
-from django.core.mail import send_mail
-from django.urls import reverse_lazy
 from django.contrib.auth import login, authenticate, logout
 from core.forms import CustomUserCreationForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
-from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadSignature
-from core.models import User
 
-
+import logging
+logger = logging.getLogger(__name__)
 
 # 3.1.1 Реєстрація та аутентифікація
-
-serializer = URLSafeTimedSerializer(settings.SECRET_KEY)
-
-def send_confirmation_email(user):
-    token = serializer.dumps(user.email, salt='email-confirmation-salt')
-    confirm_url = f"{settings.SITE_URL}{reverse_lazy('confirm_email', args=[token])}"
-    message = f'Follow the link to confirm your registration: {confirm_url}'
-    send_mail(
-        'Confirmation of registration',
-        message,
-        settings.EMAIL_HOST_USER,
-        [user.email],
-        fail_silently=False,
-    )
 
 class SignupView(View):
     def get(self, request):
@@ -40,37 +22,11 @@ class SignupView(View):
             user = form.save(commit=False)
             user.is_active = False
             user.save()
-
-            # send_confirmation_email(user)
-            # messages.success(request, "Please confirm your email address to complete your registration.")
-
             login(request, user)
             return redirect('feed')
         else:
             messages.error(request, "Unsuccessful registration. Invalid information.")
         return render(request, 'signup.html', {'form': form})
-
-
-class ConfirmEmailView(View):
-    def get(self, request, token):
-        try:
-            email = serializer.loads(token, salt='email-confirmation-salt', max_age=3600) # токен працює лише одну годину
-        except SignatureExpired:
-            messages.error(request, "The verification link has expired. Try registering again.")
-            return redirect('signup')
-        except BadSignature:
-            return HttpResponseBadRequest("Invalid token")
-
-        user = User.objects.filter(email=email).first()
-        if user:
-            user.is_confirmed = True
-            user.is_active = True
-            user.save()
-            messages.success(request, "Your email has been successfully confirmed!")
-            return redirect('login')
-        else:
-            return HttpResponseBadRequest("User not found")
-
 
 class LoginView(View):
     def get(self, request):

@@ -1,0 +1,11 @@
+{% block content %}
+  <div class="container mt-4">
+    <h2>Delete account</h2>
+    <p>Are you sure you want to delete your account and profile? This action cannot be reversed.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">Delete account</button>
+      <a href="{% url 'profile' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+  </div>
+{% endblock %}

@@ -1,10 +1,12 @@
+from django.contrib.auth.decorators import login_required
 from django.views import View
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, authenticate, logout
-from core.forms import CustomUserCreationForm
+from core.forms import UserForm, UserProfileForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
+from core.models import Profile
 
 import logging
 logger = logging.getLogger(__name__)
@@ -13,42 +15,41 @@ logger = logging.getLogger(__name__)
 
 class SignupView(View):
     def get(self, request):
-        form = CustomUserCreationForm()
-        return render(request, 'signup.html', {'form': form})
+        form = UserForm()
+        return render(request, 'registration/signup.html', {'form': form})
 
     def post(self, request):
-        form = CustomUserCreationForm(request.POST, request.FILES)
+        form = UserForm(request.POST, request.FILES)
         if form.is_valid():
             user = form.save(commit=False)
-            user.is_active = False
+            user.is_active = True
             user.save()
             login(request, user)
             return redirect('feed')
         else:
             messages.error(request, "Unsuccessful registration. Invalid information.")
-        return render(request, 'signup.html', {'form': form})
+        return render(request, 'registration/signup.html', {'form': form})
 
 class LoginView(View):
     def get(self, request):
         form = AuthenticationForm()
-        return render(request, 'login.html', {'form': form})
+        return render(request, 'registration/login.html', {'form': form})
 
     def post(self, request):
-        form = AuthenticationForm(request, data=request.POST)
-
+        form = AuthenticationForm(data=request.POST)
         if form.is_valid():
-            username = form.cleaned_data.get('username')
-            password = form.cleaned_data.get('password')
-            user = authenticate(username=username, password=password)
+            form.clean()
+            user = form.get_user()
             if user is not None:
                 login(request, user)
+                messages.info(request, 'You have successfully logged in!')
                 return redirect('feed')
             else:
                 messages.error(request, "Invalid username or password.")
         else:
             messages.error(request, "Invalid username or password.")
 
-        return render(request, 'login.html', {'form': form})
+        return render(request, 'registration/login.html', {'form': form})
 
 
 class LogoutView(View):
@@ -56,25 +57,46 @@ class LogoutView(View):
         logout(request)
         return redirect('login')
 
-
 # 3.1.2 Профіль користувача
 class ProfileView(View):
     def get(self, request):
-        return JsonResponse({})  # Відображення профілю дійсного користувача
-
-    def post(self, request):
-        return JsonResponse({})  # Обробка даних форми створення профілю
-
-    def delete(self, request):
-        return JsonResponse({})  # Видалення профілю
+        return render(request, 'profile/profile.html', {'user': request.user})
 
 
 class EditProfileView(View):
     def get(self, request):
-        return JsonResponse({})  # Форма редагування профілю
+        user_profile, created = Profile.objects.get_or_create(user=request.user)
+        form = UserProfileForm(instance=user_profile)
+        return render(request, 'profile/edit_profile.html', {'form': form})
 
     def post(self, request):
-        return JsonResponse({})  # Обробка даних форми редагування профілю
+        user_profile, created = Profile.objects.get_or_create(user=request.user)
+        form = UserProfileForm(request.POST, request.FILES, instance=user_profile)
+        if form.is_valid():
+            form.save()
+            return redirect('edit_profile')
+
+    def delete(self, request):
+        return JsonResponse({})  # Видалення профілю
+
+class DeleteProfileView(View):
+    def get(self, request):
+        return render(request, 'profile/delete_profile.html')
+
+    def post(self, request):
+        user = request.user
+        try:
+            profile = Profile.objects.get(user=user)
+            profile.delete()
+        except Profile.DoesNotExist:
+            messages.error(request, 'Profile not found.')
+
+        user.delete()
+
+        logout(request)
+
+        messages.success(request, 'Your account and profile have been successfully deleted.')
+        return redirect('login')
 
 
 class UserProfileView(View):

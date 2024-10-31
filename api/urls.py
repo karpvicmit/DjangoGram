@@ -12,9 +12,9 @@ urlpatterns = [
     path('', lambda request: redirect('v1/')),
     path('v1/', RootAPI.as_view(), name='api_root'),
     # 3.2.1 Реєстрація та аутентифікація
-    path('v1/auth/signup/', SignupAPI.as_view(), name='signup_api'),
-    path('v1/auth/login/', LoginAPI.as_view(), name='login_api'),
-    path('v1/auth/logout/', LogoutAPI.as_view(), name='logout_api'),
+    path('v1/signup/', SignupAPI.as_view(), name='signup_api'),
+    path('v1/login/', LoginAPI.as_view(), name='login_api'),
+    path('v1/logout/', LogoutAPI.as_view(), name='logout_api'),
     
     # 3.2.2 Профіль користувача
     path('v1/users/<int:user_id>/profile/', UserProfileAPI.as_view(), name='user_profile_api'),

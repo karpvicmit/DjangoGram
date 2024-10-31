@@ -1,28 +1,23 @@
 from django.urls import path
 from django.shortcuts import redirect
 from web.views import (
-    SignupView, LoginView, LogoutView, ProfileView, EditProfileView, UserProfileView,
+    SignupView, LoginView, ProfileView, EditProfileView, DeleteProfileView, UserProfileView,
     FeedView, PostView, EditPostView, CommentView, EditCommentView, TagPostView,
     EditTagPostView, TagCommentView, EditTagCommentView, LikePostView, LikeCommentView,
     FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView
 )
 
-from django.conf import settings
-from django.conf.urls import include
-
 urlpatterns = [
     path('', lambda request: redirect('login')),
     # 3.1.1 Реєстрація та аутентифікація
-    path('auth/signup/', SignupView.as_view(), name='signup'),
+    path('signup/', SignupView.as_view(), name='signup'),
     path('auth/login/', LoginView.as_view(), name='login'),
-    path('auth/logout/', LogoutView.as_view(), name='logout'),
 
     # 3.1.2 Профіль користувача
-    path('profile/', ProfileView.as_view(), name='current_user_profile'),
+    path('profile/', ProfileView.as_view(), name='profile'),
     path('users/<int:user_id>/profile/', UserProfileView.as_view(), name='user_profile'),
-    path('profile/create/', ProfileView.as_view(), name='create_profile'),
     path('profile/edit/', EditProfileView.as_view(), name='edit_profile'),
-    path('profile/delete/', ProfileView.as_view(), name='delete_profile'),
+    path('profile/delete/', DeleteProfileView.as_view(), name='delete_profile'),
 
     # 3.1.3 Стрічка
     path('feed/', FeedView.as_view(), name='feed'),
@@ -67,9 +62,3 @@ urlpatterns = [
     path('messages/<int:message_id>/edit/', EditMessageView.as_view(), name='edit_message'),
     path('messages/<int:message_id>/delete/', EditMessageView.as_view(), name='delete_message'),
 ]
-
-if settings.DEBUG:
-    import debug_toolbar
-    urlpatterns += [
-        path('__debug__/', include(debug_toolbar.urls)),
-    ]

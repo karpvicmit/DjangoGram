@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from .models import User, Profile
 
-class CustomUserCreationForm(UserCreationForm):
+class UserForm(UserCreationForm):
     email = forms.EmailField(required=True, help_text="Required. Enter a valid email address.")
     full_name = forms.CharField(required=True, max_length=100)
     bio = forms.CharField(widget=forms.Textarea, required=False)
@@ -24,3 +24,12 @@ class CustomUserCreationForm(UserCreationForm):
                 avatar=self.cleaned_data["avatar"]
             )
         return user
+
+class UserProfileForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ['avatar', 'bio', 'full_name']
+        widgets = {
+            'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'About you'}),
+            'full_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your full name'}),
+        }

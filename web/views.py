@@ -1,12 +1,12 @@
-from django.contrib.auth.decorators import login_required
 from django.views import View
 from django.http import JsonResponse
-from django.shortcuts import render, redirect
-from django.contrib.auth import login, authenticate, logout
-from core.forms import UserForm, UserProfileForm
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth import login, logout
+from django.forms import modelformset_factory
+from core.forms import UserForm, UserProfileForm, PostForm, PostImageForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
-from core.models import Profile
+from core.models import Profile, User, PostImage, Post
 
 import logging
 logger = logging.getLogger(__name__)
@@ -101,33 +101,74 @@ class DeleteProfileView(View):
 
 class UserProfileView(View):
     def get(self, request, user_id:int):
-        return JsonResponse({})  # Відображення профілю заданого користувача
+        user = get_object_or_404(User, id=user_id)
+        return render(request, 'profile/profile.html', {'user': user})
 
 
 # 3.1.3 Стрічка
 class FeedView(View):
     def get(self, request):
-        return JsonResponse({})  # Перегляд всіх постів дійсного користувача
+        posts = Post.objects.filter(user = request.user).order_by('-created_at').select_related('user').prefetch_related('images')
+        return render(request, 'feed.html', {'posts': posts})
 
 
 # 3.1.4 Пости
-class PostView(View):
+
+class CreatePostView(View):
     def get(self, request):
-        return JsonResponse({})  # Перегляд власних постів дійсного користувача
+        form = PostForm()
+        return render(request, 'post/create_post.html', {'form': form})
 
     def post(self, request):
-        return JsonResponse({})  # Обробка даних форми створення нового поста
+        form = PostForm(request.POST)
+        if form.is_valid():
+            post = form.save(commit=False)
+            post.user = request.user
+            post.save()
 
+            images = request.FILES.getlist('images')
+            for image in images:
+                PostImage.objects.create(post=post, image_url=image)
+
+            return redirect('feed')
+        return render(request, 'post/create_post.html', {'form': form})
+
+class PostDetailView(View):
+    def get(self, request, post_id:int):
+        post = get_object_or_404(Post.objects.prefetch_related('images'), id=post_id)
+        return render(request, 'post/post_detail.html', {'post': post})
 
 class EditPostView(View):
     def get(self, request, post_id:int):
-        return JsonResponse({})  # Форма редагування поста
+        post = get_object_or_404(Post, id=post_id)
+        post_form = PostForm(instance=post)
+        PostImageFormSet = modelformset_factory(PostImage, form=PostImageForm, extra=1, can_delete=True)
+        formset = PostImageFormSet(queryset=post.images.all())
+        return render(request, 'post/edit_post.html', {'post_form': post_form, 'formset': formset, 'post': post})
 
     def post(self, request, post_id:int):
-        return JsonResponse({})  # Обробка даних форми редагування поста
+        post = get_object_or_404(Post, id=post_id)
+        PostImageFormSet = modelformset_factory(PostImage, form=PostImageForm, extra=1, can_delete=True)
+        post_form = PostForm(request.POST, instance=post)
+        formset = PostImageFormSet(request.POST, request.FILES, queryset=post.images.all())
 
-    def delete(self, request, post_id:int):
-        return JsonResponse({})  # Видалення поста
+        if post_form.is_valid() and formset.is_valid():
+            post_form.save()
+
+            for form in formset:
+                if form.cleaned_data.get('DELETE'):
+                    form.instance.delete()
+                elif form.cleaned_data.get('image_url'):
+                    form.instance.post = post
+                    form.save()
+
+            return redirect('post_detail', post_id=post.id)
+
+class DeletePostView(View):
+    def post(self, request, post_id:int):
+        post = get_object_or_404(Post, id=post_id)
+        post.delete()
+        return redirect('feed')
 
 
 # 3.1.5 Коментарі

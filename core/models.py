@@ -17,7 +17,7 @@ class Post(models.Model):
 
 class PostImage(models.Model):
     post = models.ForeignKey(Post, related_name='images', on_delete=models.CASCADE)
-    image_url = models.URLField()
+    image_url = models.ImageField(upload_to='posts/images/')
 
 class PostLike(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)

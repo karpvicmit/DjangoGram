@@ -15,13 +15,16 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path, include
+
+from django.urls import path
+from django.conf.urls import include
 from django.conf import settings
 from django.conf.urls.static import static
+from web.urls import urls_reg
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    #path('auth/', include('django.contrib.auth.urls')),
+    path('auth/', include(urls_reg)),
     path('', include('web.urls')), # Маршрутизація для веб-версії
     path('api/', include('api.urls')), # Маршрутизація для REST API
 ]

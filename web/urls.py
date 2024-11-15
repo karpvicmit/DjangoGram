@@ -2,16 +2,14 @@ from django.urls import path
 from django.shortcuts import redirect
 from web.views import (
     SignupView, LoginView, ProfileView, EditProfileView, DeleteProfileView, UserProfileView,
-    FeedView, PostView, EditPostView, CommentView, EditCommentView, TagPostView,
+    FeedView, PostDetailView, CreatePostView, EditPostView, CommentView, EditCommentView, TagPostView,
     EditTagPostView, TagCommentView, EditTagCommentView, LikePostView, LikeCommentView,
     FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView
 )
 
+
 urlpatterns = [
     path('', lambda request: redirect('login')),
-    # 3.1.1 Реєстрація та аутентифікація
-    path('signup/', SignupView.as_view(), name='signup'),
-    path('auth/login/', LoginView.as_view(), name='login'),
 
     # 3.1.2 Профіль користувача
     path('profile/', ProfileView.as_view(), name='profile'),
@@ -23,9 +21,8 @@ urlpatterns = [
     path('feed/', FeedView.as_view(), name='feed'),
 
     # 3.1.4 Пости
-    path('posts/', PostView.as_view(), name='current_user_posts'),
-    path('users/<int:user_id>/posts/', PostView.as_view(), name='user_posts'),
-    path('posts/create/', PostView.as_view(), name='create_post'),
+    path('posts/create/', CreatePostView.as_view(), name='create_post'),
+    path('posts/<int:post_id>/', PostDetailView.as_view(), name='post_detail'),
     path('posts/<int:post_id>/edit/', EditPostView.as_view(), name='edit_post'),
     path('posts/<int:post_id>/delete/', EditPostView.as_view(), name='delete_post'),
 
@@ -61,4 +58,10 @@ urlpatterns = [
     path('messages/create/', MessageView.as_view(), name='create_message'),
     path('messages/<int:message_id>/edit/', EditMessageView.as_view(), name='edit_message'),
     path('messages/<int:message_id>/delete/', EditMessageView.as_view(), name='delete_message'),
+]
+
+urls_reg = [
+    # 3.1.1 Реєстрація та аутентифікація
+    path('signup/', SignupView.as_view(), name='signup'),
+    path('login/', LoginView.as_view(), name='login'),
 ]

@@ -6,7 +6,7 @@ from django.forms import modelformset_factory
 from core.forms import UserForm, UserProfileForm, PostForm, PostImageForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
-from core.models import Profile, User, PostImage, Post
+from core.models import Profile, User, PostImage, Post, PostTag
 
 import logging
 logger = logging.getLogger(__name__)
@@ -129,6 +129,10 @@ class CreatePostView(View):
             images = request.FILES.getlist('images')
             for image in images:
                 PostImage.objects.create(post=post, image_url=image)
+
+            tags = request.FILES.getlist('tags')
+            for tag in tags:
+                PostTag.objects.create(post=post, tag_name=tag)
 
             return redirect('feed')
         return render(request, 'post/create_post.html', {'form': form})

@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
-from .models import User, Profile, Post, PostImage
+from .models import User, Profile, Post, PostImage, PostTag
 
 
 class UserForm(UserCreationForm):
@@ -45,3 +45,8 @@ class PostImageForm(forms.ModelForm):
     class Meta:
         model = PostImage
         fields = ['image_url']
+
+class PostTagForm(forms.ModelForm):
+    class Meta:
+        model = PostTag
+        fields = ['name']

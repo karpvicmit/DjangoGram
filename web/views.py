@@ -1,9 +1,10 @@
+from PIL.ImageMath import imagemath_int, imagemath_max
 from django.views import View
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
 from django.forms import modelformset_factory
-from core.forms import UserForm, UserProfileForm, PostForm, PostImageForm
+from core.forms import UserForm, UserProfileForm, PostForm, PostImageForm, PostTagForm, PostTagFormSet
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
 from core.models import Profile, User, PostImage, Post, PostTag
@@ -108,7 +109,12 @@ class UserProfileView(View):
 # 3.1.3 Стрічка
 class FeedView(View):
     def get(self, request):
-        posts = Post.objects.filter(user = request.user).order_by('-created_at').select_related('user').prefetch_related('images')
+        posts = (Post.objects
+                 .filter(user = request.user)
+                 .order_by('-created_at')
+                 .select_related('user')
+                 .prefetch_related('images',
+                                   'tags'))
         return render(request, 'feed.html', {'posts': posts})
 
 
@@ -116,59 +122,93 @@ class FeedView(View):
 
 class CreatePostView(View):
     def get(self, request):
-        form = PostForm()
-        return render(request, 'post/create_post.html', {'form': form})
+        post_form = PostForm()
+        tag_formset = PostTagFormSet()
+        context = {
+            'post_form': post_form,
+            'tag_formset': tag_formset
+        }
+        return render(request, 'post/create_post.html', context)
 
     def post(self, request):
-        form = PostForm(request.POST)
-        if form.is_valid():
-            post = form.save(commit=False)
-            post.user = request.user
-            post.save()
+        post_form = PostForm(request.POST)
+        tag_formset = PostTagFormSet(request.POST)
+        if post_form.is_valid() and tag_formset.is_valid():
+            new_post = post_form.save(commit=False)
+            new_post.user = request.user
+            new_post.save()
 
             images = request.FILES.getlist('images')
             for image in images:
-                PostImage.objects.create(post=post, image_url=image)
+                PostImage.objects.create(post=new_post, image_url=image)
 
-            tags = request.FILES.getlist('tags')
+            tags = tag_formset.save(commit=False)
             for tag in tags:
-                PostTag.objects.create(post=post, tag_name=tag)
+                if tag.name:
+                    tag.post = new_post
+                    tag.user_id = request.user.id
+                    tag.save()
 
             return redirect('feed')
-        return render(request, 'post/create_post.html', {'form': form})
+        context = {
+            'post_form': post_form,
+            'tag_formset': tag_formset
+        }
+        return render(request, 'post/create_post.html', context)
 
 class PostDetailView(View):
     def get(self, request, post_id:int):
-        post = get_object_or_404(Post.objects.prefetch_related('images'), id=post_id)
+        post = get_object_or_404(Post.objects.prefetch_related('images', 'tags'), id=post_id)
         return render(request, 'post/post_detail.html', {'post': post})
 
 class EditPostView(View):
     def get(self, request, post_id:int):
         post = get_object_or_404(Post, id=post_id)
         post_form = PostForm(instance=post)
-        PostImageFormSet = modelformset_factory(PostImage, form=PostImageForm, extra=1, can_delete=True)
-        formset = PostImageFormSet(queryset=post.images.all())
-        return render(request, 'post/edit_post.html', {'post_form': post_form, 'formset': formset, 'post': post})
+        postImageFormSet = modelformset_factory(PostImage, form=PostImageForm, extra=1, can_delete=True)
+        image_formset = postImageFormSet(queryset=post.images.all())
+        tag_formset = PostTagFormSet(instance=post)
+        context = {
+            'post_form': post_form,
+            'image_formset': image_formset,
+            'post': post,
+            'tag_formset': tag_formset
+        }
+        return render(request, 'post/edit_post.html', context)
 
     def post(self, request, post_id:int):
         post = get_object_or_404(Post, id=post_id)
-        PostImageFormSet = modelformset_factory(PostImage, form=PostImageForm, extra=1, can_delete=True)
+        postImageFormSet = modelformset_factory(PostImage, form=PostImageForm, extra=1, can_delete=True)
         post_form = PostForm(request.POST, instance=post)
-        formset = PostImageFormSet(request.POST, request.FILES, queryset=post.images.all())
-
-        if post_form.is_valid() and formset.is_valid():
+        image_formset = postImageFormSet(request.POST, request.FILES, queryset=post.images.all())
+        tag_formset = PostTagFormSet(request.POST, instance=post)
+        print(f'post_form.is_valid() - {post_form.is_valid()}')
+        print(f'image_formset.is_valid() - {image_formset.is_valid()}')
+        print(f'tag_formset.is_valid() - {tag_formset.is_valid()}')
+        if post_form.is_valid() and image_formset.is_valid():# and tag_formset.is_valid():
             post_form.save()
 
-            for form in formset:
-                if form.cleaned_data.get('DELETE'):
-                    form.instance.delete()
-                elif form.cleaned_data.get('image_url'):
-                    form.instance.post = post
-                    form.save()
+            for image_form in image_formset:
+                if image_form.cleaned_data.get('DELETE'):
+                    image_form.instance.delete()
+                elif image_form.cleaned_data.get('image_url'):
+                    image_form.instance.post = post
+                    image_form.save()
 
-            return redirect('post_detail', post_id=post.id)
+            tag_instances = tag_formset.save(commit=False)
+            for tag in tag_instances:
+                tag.user = request.user
+                tag.save()
+            tag_formset.save()
+        else:
+            print(tag_formset.errors)
+
+        return redirect('post_detail', post_id=post.id)
 
 class DeletePostView(View):
+    def get(self, request, post_id:int):
+        return render(request, 'post/delete_post.html')
+
     def post(self, request, post_id:int):
         post = get_object_or_404(Post, id=post_id)
         post.delete()

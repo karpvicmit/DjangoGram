@@ -26,6 +26,13 @@
                         </div>
                     {% endfor %}
                 </div>
+                <div class="row">
+                    <ul class="list-group">
+                        {% for tag in post.tags.all %}
+                            <li class="list-group-item">{{ tag.name }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
             </div>
         </div>
         {% endfor %}

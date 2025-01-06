@@ -17,10 +17,10 @@
             {{ post_form.as_p }}
         </div>
         
-        <h3>Изображения</h3>
+        <h3>Photos</h3>
         <div class="row">
-            {{ formset.management_form }}
-            {% for form in formset %}
+            {{ image_formset.management_form }}
+            {% for form in image_formset %}
                 <div class="col-md-4 mb-3">
                     <div class="card">
                         <div class="card-body">
@@ -30,6 +30,20 @@
                             {{ form.as_p }}
                         </div>
                     </div>
+                </div>
+            {% endfor %}
+        </div>
+    
+        <h2>Tags</h2>
+        <div class="row">
+        {{ tag_formset.management_form }}
+            {% for form in tag_formset %}
+                <div class="input-group mb-2">
+                    {{ form.name }}
+                    {% if form.instance.pk %}
+                        <!-- Отображаем чекбокс для удаления существующего тега -->
+                        {{ form.DELETE }} Удалить
+                    {% endif %}
                 </div>
             {% endfor %}
         </div>

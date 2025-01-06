@@ -23,8 +23,16 @@
                 <p class="text-muted">Изображения отсутствуют</p>
             {% endfor %}
         </div>
+        <div class="row">
+            <ul class="list-group">
+                {% for tag in post.tags.all %}
+                    <li class="list-group-item">{{ tag.name }}</li>
+                {% endfor %}
+            </ul>
+        </div>
 
         <a href="{% url 'feed' %}" class="btn btn-primary">Назад</a>
+
     </div>
 </div>
 </body>

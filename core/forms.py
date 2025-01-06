@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from .models import User, Profile, Post, PostImage, PostTag
+from django.forms import inlineformset_factory
 
 
 class UserForm(UserCreationForm):
@@ -50,3 +51,6 @@ class PostTagForm(forms.ModelForm):
     class Meta:
         model = PostTag
         fields = ['name']
+        widgets = {'id': forms.HiddenInput()}
+
+PostTagFormSet = inlineformset_factory(Post, PostTag, form=PostTagForm, extra=1, can_delete=True)

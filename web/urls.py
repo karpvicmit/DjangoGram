@@ -4,7 +4,7 @@ from web.views import (
     SignupView, LoginView, ProfileView, EditProfileView, DeleteProfileView, UserProfileView,
     FeedView, PostDetailView, CreatePostView, EditPostView, CommentView, EditCommentView, TagPostView,
     EditTagPostView, TagCommentView, EditTagCommentView, LikePostView, LikeCommentView,
-    FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView
+    FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView, DeletePostView
 )
 
 
@@ -24,7 +24,7 @@ urlpatterns = [
     path('posts/create/', CreatePostView.as_view(), name='create_post'),
     path('posts/<int:post_id>/', PostDetailView.as_view(), name='post_detail'),
     path('posts/<int:post_id>/edit/', EditPostView.as_view(), name='edit_post'),
-    path('posts/<int:post_id>/delete/', EditPostView.as_view(), name='delete_post'),
+    path('posts/<int:post_id>/delete/', DeletePostView.as_view(), name='delete_post'),
 
     # 3.1.5 Коментарі
     path('posts/<int:post_id>/comments/create/', CommentView.as_view(), name='create_comment'),

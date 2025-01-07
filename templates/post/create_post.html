@@ -32,9 +32,13 @@
                                name="images"
                                class="form-control"
                                accept="image/*"
-                               onchange="upload_image(this)"
+                               onchange="upload_image(event)"
                                hidden>
-                        <button type="button" class="btn btn-danger delete-image">Delete</button>
+                        <button id="delete-btn"
+                                type="button"
+                                class="btn btn-danger delete-image">
+                            Delete
+                        </button>
                     </div>
                 </div>
                 <button type="button" id="add-image" class="btn btn-primary">Add photo</button>
@@ -46,7 +50,7 @@
                 <div id="tags-container">
                     {% for form in tag_formset %}
                         <div class="input-group mb-2">
-                            {{ form.name }}
+                            <input type="text" name="post_tags-0-name" class="form-control" aria-label="post_tags">
                             <button type="button" class="btn btn-danger delete-tag">Delete</button>
                         </div>
                     {% endfor %}

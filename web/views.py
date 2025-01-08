@@ -114,7 +114,7 @@ class FeedView(View):
                  .order_by('-created_at')
                  .select_related('user')
                  .prefetch_related('images',
-                                   'tags'))
+                                   'post_tags'))
         return render(request, 'feed.html', {'posts': posts})
 
 
@@ -158,7 +158,7 @@ class CreatePostView(View):
 
 class PostDetailView(View):
     def get(self, request, post_id:int):
-        post = get_object_or_404(Post.objects.prefetch_related('images', 'tags'), id=post_id)
+        post = get_object_or_404(Post.objects.prefetch_related('images', 'post_tags'), id=post_id)
         return render(request, 'post/post_detail.html', {'post': post})
 
 class EditPostView(View):

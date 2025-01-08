@@ -10,9 +10,9 @@
 <div class="container mt-5">
     <div class="card">
         <div class="card-body">
-            <h5 class="card-title">Пост от {{ post.user.email }}</h5>
+            <h5 class="card-title">Post #{{ post.id }} from {{ post.user.email }}</h5>
             <p class="card-text">{{ post.content }}</p>
-            <p class="text-muted">Опубликовано: {{ post.created_at|date:"d M Y, H:i" }}</p>
+            <p class="text-muted">Published: {{ post.created_at|date:"d M Y, H:i" }}</p>
         </div>
         <div class="row">
             {% for image in post.images.all %}
@@ -20,12 +20,12 @@
                     <img src="{{ image.image_url.url }}" alt="Фото поста" class="img-fluid rounded">
                 </div>
             {% empty %}
-                <p class="text-muted">Изображения отсутствуют</p>
+                <p class="text-muted">No image</p>
             {% endfor %}
         </div>
         <div class="row">
             <ul class="list-group">
-                {% for tag in post.tags.all %}
+                {% for tag in post.post_tags.all %}
                     <li class="list-group-item">{{ tag.name }}</li>
                 {% endfor %}
             </ul>

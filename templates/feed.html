@@ -9,7 +9,7 @@
 <body>
 
     <div class="container mt-5">
-    <h1 class="mb-4">Стрічка новин</h1>
+    <h1 class="mb-4">Feed</h1>
 
     {% for post in posts %}
         <div class="card mb-4">
@@ -28,7 +28,7 @@
                 </div>
                 <div class="row">
                     <ul class="list-group">
-                        {% for tag in post.tags.all %}
+                        {% for tag in post.post_tags.all %}
                             <li class="list-group-item">{{ tag.name }}</li>
                         {% endfor %}
                     </ul>

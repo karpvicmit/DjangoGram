@@ -14,13 +14,14 @@
     {% for post in posts %}
         <div class="card mb-4">
             <div class="card-header">
+                <h3>Post #{{ post.id }}</h3>
                 <strong>{{ post.user.email }}</strong> — {{ post.created_at|date:"d M Y H:i" }}
             </div>
             <div class="card-body">
                 <p>{{ post.content }}</p>
                 
                 <div class="row">
-                    {% for image in post.images.all %}
+                    {% for image in post.post_image.all %}
                         <div class="col-md-4">
                             <img src="{{ image.image_url.url }}" class="img-fluid rounded mb-3" alt="Фото">
                         </div>
@@ -28,7 +29,7 @@
                 </div>
                 <div class="row">
                     <ul class="list-group">
-                        {% for tag in post.post_tags.all %}
+                        {% for tag in post.post_tag.all %}
                             <li class="list-group-item">{{ tag.name }}</li>
                         {% endfor %}
                     </ul>

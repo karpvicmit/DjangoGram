@@ -1,0 +1,14 @@
+{% load static %}
+
+<div class="card col-md-3">
+    <img id="image-preview"
+         src="{% static 'images/new_image.png' %}"
+         alt="image"
+         class="card-img-top">
+    <button id="delete-btn"
+            type="button"
+            class="btn btn-danger delete-image">
+        Delete
+    </button>
+    {{ post_image_form }}
+</div>

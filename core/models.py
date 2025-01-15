@@ -16,7 +16,7 @@ class Post(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 class PostImage(models.Model):
-    post = models.ForeignKey(Post, related_name='images', on_delete=models.CASCADE)
+    post = models.ForeignKey(Post, related_name='post_image', on_delete=models.CASCADE)
     image_url = models.ImageField(upload_to='posts/images/')
 
 class PostLike(models.Model):
@@ -38,7 +38,7 @@ class CommentLike(models.Model):
 class PostTag(models.Model):
     name = models.CharField(max_length=30)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    post = models.ForeignKey(Post, related_name='post_tags', on_delete=models.CASCADE)
+    post = models.ForeignKey(Post, related_name='post_tag', on_delete=models.CASCADE)
 
 class CommentTag(models.Model):
     name = models.CharField(max_length=30)

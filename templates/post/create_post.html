@@ -15,55 +15,39 @@
             {% csrf_token %}
 
             <div class="mb-3">
-                <label for="content" class="form-label">Description</label>
-                <textarea class="form-control" id="content" name="content" rows="4"></textarea>
+                <h2>Description</h2>
+                {{ post_form }}
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Photos</label>
+                <h2>Photos</h2>
+                {{ post_image_formset.management_form }}
                 <div id="image-fields" class="row g-2">
-                    <div class="card col-md-3">
-                        <img id="image-preview"
-                             src="{% static 'images/new_image.png' %}"
-                             alt="image"
-                             class="card-img-top"
-                             onclick="click_upload_image(this)">
-                        <input type="file"
-                               name="images"
-                               class="form-control"
-                               accept="image/*"
-                               onchange="upload_image(event)"
-                               hidden>
-                        <button id="delete-btn"
-                                type="button"
-                                class="btn btn-danger delete-image">
-                            Delete
-                        </button>
-                    </div>
-                </div>
-                <button type="button" id="add-image" class="btn btn-primary">Add photo</button>
-            </div>
-
-            <div class="mb-3">
-                <h2>Tags</h2>
-                {{ tag_formset.management_form }}
-                <div id="tags-container">
-                    {% for form in tag_formset %}
-                        <div class="input-group mb-2">
-                            <input type="text" name="post_tags-0-name" class="form-control" aria-label="post_tags">
-                            <button type="button" class="btn btn-danger delete-tag">Delete</button>
-                        </div>
+                    {% for post_image_form in post_image_formset %}
+                        {{ post_image_form }}
                     {% endfor %}
                 </div>
-                <button type="button" class="btn btn-primary" id="add-tag-btn">Добавить тег</button>
+                <button type="button" id="add-image-btn" class="btn btn-primary">Add photo</button>
+                <button id="delete-btn" type="button" class="btn btn-danger delete-image">Delete photo</button>
             </div>
+
+{#            <div class="mb-3">#}
+{#                <h2>Tags</h2>#}
+{#                {{ post_tag_formset.management_form }}#}
+{#                <div id="tags-container">#}
+{#                    {% for form in post_tag_formset %}#}
+{#                        <div class="input-group mb-2">#}
+{#                            <input type="text" name="post_tags-0-name" class="form-control" aria-label="post_tag">#}
+{#                            <button type="button" class="btn btn-danger delete-tag">Delete</button>#}
+{#                        </div>#}
+{#                    {% endfor %}#}
+{#                </div>#}
+{#                <button type="button" class="btn btn-primary" id="add-tag-btn">Добавить тег</button>#}
+{#            </div>#}
 
             <button type="submit" class="btn btn-success">Submit</button>
         </form>
     </div>
-    <script>
-        const staticImagePath = "{% static 'images/new_image.png' %}";
-    </script>
     <script src="{% static 'js/create_post.js' %}"></script>
 
 </body>

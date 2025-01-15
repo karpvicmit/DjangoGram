@@ -1,10 +1,13 @@
 from django.urls import path
 from django.shortcuts import redirect
+
+from web import views
 from web.views import (
     SignupView, LoginView, ProfileView, EditProfileView, DeleteProfileView, UserProfileView,
     FeedView, PostDetailView, CreatePostView, EditPostView, CommentView, EditCommentView, TagPostView,
     EditTagPostView, TagCommentView, EditTagCommentView, LikePostView, LikeCommentView,
-    FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView, DeletePostView
+    FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView, DeletePostView,
+    CreatePostImageForm
 )
 
 
@@ -25,6 +28,8 @@ urlpatterns = [
     path('posts/<int:post_id>/', PostDetailView.as_view(), name='post_detail'),
     path('posts/<int:post_id>/edit/', EditPostView.as_view(), name='edit_post'),
     path('posts/<int:post_id>/delete/', DeletePostView.as_view(), name='delete_post'),
+
+    path('posts/image/create/', CreatePostImageForm.as_view(), name='create_post_image_form'),
 
     # 3.1.5 Коментарі
     path('posts/<int:post_id>/comments/create/', CommentView.as_view(), name='create_comment'),

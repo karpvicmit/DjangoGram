@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from .models import User, Profile, Post, PostImage, PostTag
-from django.forms import inlineformset_factory
+from django.forms import inlineformset_factory, modelformset_factory, formset_factory
 
 
 class UserForm(UserCreationForm):
@@ -36,21 +36,32 @@ class UserProfileForm(forms.ModelForm):
             'full_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your full name'}),
         }
 
-
 class PostForm(forms.ModelForm):
     class Meta:
         model = Post
         fields = ['content']
+        widgets = {
+            'content': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }
 
 class PostImageForm(forms.ModelForm):
     class Meta:
         model = PostImage
-        fields = ['image_url']
+        fields = ['image_preview', 'image_url']
+        widgets = {
+            'id': forms.HiddenInput(),
+            'image_preview': forms.ImageField(),
+            'image_url': forms.HiddenInput(attrs={'class': 'form-control', 'type': 'file', 'accept': "image/*"}),
+        }
 
 class PostTagForm(forms.ModelForm):
     class Meta:
         model = PostTag
         fields = ['name']
-        widgets = {'id': forms.HiddenInput()}
+        widgets = {
+            'id': forms.HiddenInput(),
+            'name': forms.TextInput(attrs={'class': 'form-control'}),
+        }
 
-PostTagFormSet = inlineformset_factory(Post, PostTag, form=PostTagForm, extra=1, can_delete=True)
+PostTagFormSet = inlineformset_factory(Post, PostTag, PostTagForm, extra=1, can_delete=True)
+PostImageFormSet = inlineformset_factory(Post, PostImage, PostImageForm, extra=1, can_delete=True)

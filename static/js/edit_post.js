@@ -1,88 +1,48 @@
 
-const imageFields = document.getElementById('image-fields');
+// POST IMAGES
 
-document.getElementById('add-image').addEventListener('click', function() {
-    const newField = document.createElement('div');
-    newField.classList.add('card', 'col-md-3');
-    newField.innerHTML = `
-        <img id="image-preview"
-             src=${staticImagePath}
-             alt="image"
-             class="card-img-top">
-        <input id="image-input"
-               type="file"
-               name="images"
-               class="form-control"
-               accept="image/*"
-               hidden>
-        <button id="delete-btn"
-                type="button" 
-                class="btn btn-danger delete-image">
-            Delete
-        </button>
-    `;
-    imageFields.appendChild(newField);
-});
+const imageContainer = document.getElementById('post-image-container');
+const addImageBtn = document.getElementById('add-image-btn');
 
-document.getElementById('image-fields').addEventListener('click', function(event) {
-    if (event.target.id === 'delete-btn') {
-        event.target.parentElement.remove();
-    }
-    else if (event.target.id === 'image-preview'){
-        const card = event.target.closest('.card');
+const form = document.querySelector('form');
 
-        const fileInput = card.querySelector('input[type="file"]');
+if (form) {
+    form.addEventListener('submit', (event) => {
+        const post_image_forms = imageContainer.querySelectorAll('input[name="image_url"]');
 
-        if (fileInput) {
-            fileInput.click();
+        post_image_forms.forEach((post_image_form, index) => {
+            post_image_form.setAttribute('name', `post_image-${index}-image_url`);
+        });
+
+        const postImageTotalFormsInput = document.querySelector('#id_post_image-TOTAL_FORMS');
+        if (postImageTotalFormsInput) {
+            postImageTotalFormsInput.value = post_image_forms.length;
         }
-    }
-});
-
-document.getElementById('image-fields').addEventListener('change', function(event) {
-    if (event.target.id === 'mage-input') {
-        const card = event.target.closest('.card');
-        const image = card.querySelector('#image-preview');
-        const file = event.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                image.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-    }
-});
-// Tags
-
-const tagsContainer = document.getElementById('tags-container');
-const addTagBtn = document.getElementById('add-tag-btn');
-const totalForms = document.querySelector('#id_post_tags-TOTAL_FORMS');
-
-addTagBtn.addEventListener('click', function () {
-    let currentFormCount = parseInt(totalForms.value);
-    let newForm = `
-        <div class="input-group mb-2">
-            <input type="text" name="post_tag-${currentFormCount}-name" class="form-control" aria-label="post_tag">
-            <button type="button" class="btn btn-danger delete-tag">Delete</button>
-        </div>
-    `;
-    tagsContainer.insertAdjacentHTML('beforeend', newForm);
-    totalForms.value = currentFormCount + 1;
-});
-
-tagsContainer.addEventListener('click', function (e) {
-    if (e.target.classList.contains('delete-tag')) {
-        e.target.closest('.input-group').remove();
-        let forms = document.querySelectorAll('.input-group');
-        totalForms.value = forms.length;
-        updatePostTagsFormIndexes();
-    }
-});
-
-function updatePostTagsFormIndexes() {
-    const post_tags_forms = tagsContainer.querySelectorAll('input[aria-label="post_tag"]');
-    post_tags_forms.forEach((input, index) => {
-        input.name = `post_tag-${index}-name`;
     });
 }
+
+addImageBtn.addEventListener('click', addPostImage);
+
+function addPostImage() {
+    fetch("/posts/image/create/")
+        .then(response => response.text())
+        .then(htmlStr => {
+            imageContainer.insertAdjacentHTML("beforeend", htmlStr);
+        })
+        .catch(error => {
+            console.error("Error loading empty form:", error);
+        });
+}
+
+imageContainer.addEventListener('click', function(event) {
+    if (event.target.id === 'delete-btn') {
+        const card = event.target.closest('.post-image-form');
+        const checkBoxDelete = card.querySelector('input[type="checkbox"]')
+        if (checkBoxDelete) {
+            checkBoxDelete.checked = true;
+            card.classList.add('hide');
+        }else {
+            card.remove();
+        }
+    }
+});

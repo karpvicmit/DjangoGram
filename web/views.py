@@ -3,7 +3,7 @@ from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
 
-from core.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, PostImageFormSet
+from core.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, PostImageFormSet, PostImageForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
 from core.models import Profile, User, PostImage, Post, PostTag
@@ -124,47 +124,74 @@ class CreatePostView(View):
         post_image_formset = PostImageFormSet()
         context = {
             'post_form': post_form,
-            'post_image_formset': post_image_formset,
+            'post_image_formset': post_image_formset
         }
         return render(request, 'post/create_post.html', context)
 
     def post(self, request):
         post_form = PostForm(request.POST)
-        post_tag_formset = PostTagFormSet(request.POST)
-        if post_form.is_valid() and post_tag_formset.is_valid():
+        post_image_formset = PostImageFormSet(request.POST, request.FILES)
+        # post_tag_formset = PostTagFormSet(request.POST)
+        if post_form.is_valid() and post_image_formset.is_valid():
             new_post = post_form.save(commit=False)
             new_post.user = request.user
             new_post.save()
 
-            images = request.FILES.getlist('images')
-            for image in images:
-                PostImage.objects.create(post=new_post, image_url=image)
+            for post_image in post_image_formset:
+                if post_image.cleaned_data:
+                    post_image = post_image.save(commit=False)
+                    post_image.post = new_post
+                    post_image.save()
 
             return redirect('feed')
+        else:
+            post_form = PostForm()
+            post_image_formset = PostImageFormSet(queryset=PostImage.objects.none())
+
         context = {
             'post_form': post_form,
+            'post_image_formset': post_image_formset
         }
         return render(request, 'post/create_post.html', context)
 
 class CreatePostImageForm(View):
     def get(self, request):
-        post_image_formset = PostImageFormSet()
-        empty_form = post_image_formset.empty_form
-        return render(request, 'post/post_image_form.html', {'post_image_form': empty_form})
+        return render(request, 'post/post_image_form.html', {'post_image_form': PostImageForm()})
 
 class PostDetailView(View):
     def get(self, request, post_id:int):
-        post = get_object_or_404(Post.objects.prefetch_related('images', 'post_tag'), id=post_id)
+        post = get_object_or_404(Post.objects.prefetch_related('post_image', 'post_tag'), id=post_id)
         return render(request, 'post/post_detail.html', {'post': post})
 
 class EditPostView(View):
     def get(self, request, post_id:int):
-        return True
+        post = get_object_or_404(Post, id=post_id)
+        post_form = PostForm(instance=post)
+        post_image_formset = PostImageFormSet(instance=post)
+        context = {
+            'post_form': post_form,
+            'post_image_formset': post_image_formset
+        }
+        return render(request, 'post/edit_post.html', context)
 
     def post(self, request, post_id:int):
         post = get_object_or_404(Post, id=post_id)
+        post_form = PostForm(request.POST,request.FILES, instance=post)
+        post_image_formset = PostImageFormSet(request.POST, request.FILES, instance=post)
 
-        return True
+        if post_form.is_valid() and post_image_formset.is_valid():
+            post = post_form.save()
+            post_image_formset.save()
+            return redirect('post_detail', post_id=post.id)
+
+        else:
+            post_form = PostForm(instance=post)
+            post_image_formset = PostImageFormSet(instance=post)
+        context = {
+            'post_form': post_form,
+            'post_image_formset': post_image_formset
+        }
+        return render(request, 'post/edit_post.html', context)
 
 class DeletePostView(View):
     def get(self, request, post_id:int):

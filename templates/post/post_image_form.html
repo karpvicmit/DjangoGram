@@ -1,14 +1,20 @@
 {% load static %}
 
-<div class="card col-md-3">
-    <img id="image-preview"
-         src="{% static 'images/new_image.png' %}"
-         alt="image"
-         class="card-img-top">
-    <button id="delete-btn"
-            type="button"
-            class="btn btn-danger delete-image">
-        Delete
-    </button>
-    {{ post_image_form }}
+<div class="post-image-form input-group mb-3">
+    {{ post_image_form.id }}
+    {% if post_image_form.instance.pk %}
+        {{ post_image_form.DELETE }}
+        <input type="text"
+               class="form-control"
+               aria-label="image_url"
+               name="image_url"
+               value="{{ post_image_form.instance.image_url.url }}"
+               readonly>
+    {% else  %}
+        <input type="file"
+               name="image_url"
+               class="form-control"
+               accept="image/*">
+    {% endif %}
+    <button class="btn btn-danger delete-image" type="button" id="delete-btn">Delete</button>
 </div>

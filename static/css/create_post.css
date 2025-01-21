@@ -1,5 +1,4 @@
 .card {
-    background: bisque;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -7,8 +6,7 @@
     overflow: hidden;
 }
 
-.card #image-preview {
-    width: 200px;
+.card img {
     height: 300px;
     cursor: pointer;
     object-fit: cover;

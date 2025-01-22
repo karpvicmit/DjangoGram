@@ -1,0 +1,10 @@
+{% load static %}
+
+<div class="post-tag-form input-group mb-3">
+    {{ post_tag_form.id }}
+    {% if post_tag_form.instance.pk %}
+        {{ post_tag_form.DELETE }}
+    {% endif %}
+    {{ post_tag_form.name }}
+    <button class="btn btn-danger delete-image" type="button" id="delete-btn">Delete</button>
+</div>

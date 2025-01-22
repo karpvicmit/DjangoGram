@@ -7,7 +7,7 @@ from web.views import (
     FeedView, PostDetailView, CreatePostView, EditPostView, CommentView, EditCommentView, TagPostView,
     EditTagPostView, TagCommentView, EditTagCommentView, LikePostView, LikeCommentView,
     FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView, DeletePostView,
-    CreatePostImageForm
+    CreatePostImageForm, CreatePostTagForm
 )
 
 
@@ -40,6 +40,8 @@ urlpatterns = [
     path('posts/<int:post_id>/tags/create/', TagPostView.as_view(), name='create_tag_post'),
     path('posts/<int:post_id>/tags/<int:tag_id>/edit/', EditTagPostView.as_view(), name='edit_tag_post'),
     path('posts/<int:post_id>/tags/<int:tag_id>/delete/', EditTagPostView.as_view(), name='delete_tag_post'),
+
+    path('posts/tag/create/', CreatePostTagForm.as_view(), name='create_post_tag_form'),
 
     path('comments/<int:comment_id>/tags/create/', TagCommentView.as_view(), name='create_tag_comment'),
     path('comments/<int:comment_id>/tags/<int:tag_id>/edit/', EditTagCommentView.as_view(), name='edit_tag_comment'),

@@ -4,23 +4,6 @@
 const imageContainer = document.getElementById('post-image-container');
 const addImageBtn = document.getElementById('add-image-btn');
 
-const form = document.querySelector('form');
-
-if (form) {
-    form.addEventListener('submit', (event) => {
-        const post_image_forms = imageContainer.querySelectorAll('input[name="image_url"]');
-
-        post_image_forms.forEach((post_image_form, index) => {
-            post_image_form.setAttribute('name', `post_image-${index}-image_url`);
-        });
-
-        const postImageTotalFormsInput = document.querySelector('#id_post_image-TOTAL_FORMS');
-        if (postImageTotalFormsInput) {
-            postImageTotalFormsInput.value = post_image_forms.length;
-        }
-    });
-}
-
 addImageBtn.addEventListener('click', addPostImage);
 
 function addPostImage() {
@@ -36,13 +19,70 @@ function addPostImage() {
 
 imageContainer.addEventListener('click', function(event) {
     if (event.target.id === 'delete-btn') {
-        const card = event.target.closest('.post-image-form');
-        const checkBoxDelete = card.querySelector('input[type="checkbox"]')
+        const form = event.target.closest('.post-image-form');
+        const checkBoxDelete = form.querySelector('input[type="checkbox"]')
         if (checkBoxDelete) {
             checkBoxDelete.checked = true;
-            card.classList.add('hide');
+            form.classList.add('hide');
         }else {
-            card.remove();
+            form.remove();
         }
+    }
+});
+
+// POST TAGS
+
+const tagContainer = document.getElementById('post-tag-container');
+const addTagBtn = document.getElementById('add-tag-btn');
+
+addTagBtn.addEventListener('click', function () {
+    fetch("/posts/tag/create/")
+        .then(response => response.text())
+        .then(htmlStr => {
+            tagContainer.insertAdjacentHTML("beforeend", htmlStr);
+        })
+        .catch(error => {
+            console.error("Error loading empty form:", error);
+        });
+});
+
+tagContainer.addEventListener('click', function(event) {
+    if (event.target.id === 'delete-btn') {
+        const form = event.target.closest('.post-tag-form');
+        const checkBoxDelete = form.querySelector('input[type="checkbox"]')
+        if (checkBoxDelete) {
+            checkBoxDelete.checked = true;
+            form.classList.add('hide');
+        }else {
+            form.remove();
+        }
+    }
+});
+
+// FORM
+
+const form = document.querySelector('form');
+
+form.addEventListener('submit', (event) => {
+    const post_image_forms = imageContainer.querySelectorAll('input[name="image_url"]');
+
+    post_image_forms.forEach((form, index) => {
+        form.setAttribute('name', `post_image-${index}-image_url`);
+    });
+
+    const postImageTotalFormsInput = document.querySelector('#id_post_image-TOTAL_FORMS');
+    if (postImageTotalFormsInput) {
+        postImageTotalFormsInput.value = post_image_forms.length;
+    }
+
+    const post_tag_forms = tagContainer.querySelectorAll('input[type="text"]');
+
+    post_tag_forms.forEach((form, index) => {
+        form.setAttribute('name', `post_tag-${index}-name`);
+    });
+
+    const postTagTotalFormsInput = document.querySelector('#id_post_tag-TOTAL_FORMS');
+    if (postTagTotalFormsInput) {
+        postTagTotalFormsInput.value = post_tag_forms.length;
     }
 });

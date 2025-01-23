@@ -189,10 +189,7 @@ class EditPostView(View):
         if post_form.is_valid() and post_image_formset.is_valid() and post_tag_formset.is_valid():
             post = post_form.save()
             post_image_formset.save()
-            post_tags = post_tag_formset.save(commit=False)
-            for post_tag in post_tags:
-                post_tag.user = request.user
-                post_tag.save()
+            post_tag_formset.save()
 
         return redirect('post_detail', post_id=post.id)
 

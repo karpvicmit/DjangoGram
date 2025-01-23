@@ -57,7 +57,7 @@ class PostTagForm(forms.ModelForm):
         fields = ['name']
         widgets = {
             'id': forms.HiddenInput(),
-            'name': forms.TextInput(attrs={'class': 'form-control'})
+            'name': forms.TextInput(attrs={'class': 'form-control'}),
         }
 
 PostTagFormSet = inlineformset_factory(Post, PostTag, PostTagForm, extra=1, can_delete=True)

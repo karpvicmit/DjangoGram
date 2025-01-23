@@ -23,7 +23,7 @@ imageContainer.addEventListener('click', function(event) {
         const checkBoxDelete = form.querySelector('input[type="checkbox"]')
         if (checkBoxDelete) {
             checkBoxDelete.checked = true;
-            form.classList.add('hide');
+            form.style.display = "none";
         }else {
             form.remove();
         }
@@ -52,7 +52,7 @@ tagContainer.addEventListener('click', function(event) {
         const checkBoxDelete = form.querySelector('input[type="checkbox"]')
         if (checkBoxDelete) {
             checkBoxDelete.checked = true;
-            form.classList.add('hide');
+            form.style.display = "none";
         }else {
             form.remove();
         }
@@ -64,7 +64,7 @@ tagContainer.addEventListener('click', function(event) {
 const form = document.querySelector('form');
 
 form.addEventListener('submit', (event) => {
-    const post_image_forms = imageContainer.querySelectorAll('input[name="image_url"]');
+    const post_image_forms = imageContainer.querySelectorAll('input[type="text"], input[type="file"]');
 
     post_image_forms.forEach((form, index) => {
         form.setAttribute('name', `post_image-${index}-image_url`);

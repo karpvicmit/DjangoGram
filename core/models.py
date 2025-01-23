@@ -37,12 +37,10 @@ class CommentLike(models.Model):
 
 class PostTag(models.Model):
     name = models.CharField(max_length=30)
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
     post = models.ForeignKey(Post, related_name='post_tag', on_delete=models.CASCADE)
 
 class CommentTag(models.Model):
     name = models.CharField(max_length=30)
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
     comment = models.ForeignKey(Comment, on_delete=models.CASCADE)
 
 class Follow(models.Model):

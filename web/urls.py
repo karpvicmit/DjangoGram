@@ -4,10 +4,10 @@ from django.shortcuts import redirect
 from web import views
 from web.views import (
     SignupView, LoginView, ProfileView, EditProfileView, DeleteProfileView, UserProfileView,
-    FeedView, PostDetailView, CreatePostView, EditPostView, CommentView, EditCommentView, TagPostView,
-    EditTagPostView, TagCommentView, EditTagCommentView, LikePostView, LikeCommentView,
-    FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView, DeletePostView,
-    CreatePostImageForm, CreatePostTagForm
+    FeedView, PostDetailView, CreatePostView, EditPostView, CreateCommentView, EditCommentView, TagPostView,
+    EditTagPostView, TagCommentView, EditTagCommentView, CreateLikePostView, DeleteLikePostView, CreateLikeCommentView,
+    DeleteLikeCommentView, FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView, DeletePostView,
+    CreatePostImageForm, CreatePostTagForm, CommentFeedView, DeleteCommentView
 )
 
 
@@ -32,9 +32,10 @@ urlpatterns = [
     path('posts/image/create/', CreatePostImageForm.as_view(), name='create_post_image_form'),
 
     # 3.1.5 Коментарі
-    path('posts/<int:post_id>/comments/create/', CommentView.as_view(), name='create_comment'),
+    path('posts/<int:post_id>/comments/', CommentFeedView.as_view(), name='comments'),
+    path('posts/<int:post_id>/comments/create/', CreateCommentView.as_view(), name='create_comment'),
     path('posts/<int:post_id>/comments/<int:comment_id>/edit/', EditCommentView.as_view(), name='edit_comment'),
-    path('posts/<int:post_id>/comments/<int:comment_id>/delete/', EditCommentView.as_view(), name='delete_comment'),
+    path('posts/<int:post_id>/comments/<int:comment_id>/delete/',DeleteCommentView.as_view(), name='delete_comment'),
 
     # 3.1.6 Теги
     path('posts/<int:post_id>/tags/create/', TagPostView.as_view(), name='create_tag_post'),
@@ -47,11 +48,11 @@ urlpatterns = [
     path('comments/<int:comment_id>/tags/<int:tag_id>/edit/', EditTagCommentView.as_view(), name='edit_tag_comment'),
     path('comments/<int:comment_id>/tags/<int:tag_id>/delete/', EditTagCommentView.as_view(), name='delete_tag_comment'),
 
-    # 3.1.7 Лайки (Діслайки)
-    path('posts/<int:post_id>/like/<int:value>/', LikePostView.as_view(), name='like_post'),
-    path('posts/<int:post_id>/like/delete/', LikePostView.as_view(), name='delete_like_post'),
-    path('comments/<int:comment_id>/like/<int:value>/', LikeCommentView.as_view(), name='like_comment'),
-    path('comments/<int:comment_id>/like/delete', LikeCommentView.as_view(), name='delete_like_comment'),
+    # 3.1.7 Лайки
+    path('posts/<int:post_id>/like/create/', CreateLikePostView.as_view(), name='create_like_post'),
+    path('posts/<int:post_id>/like/delete/', DeleteLikePostView.as_view(), name='delete_like_post'),
+    path('comments/<int:comment_id>/like/create/', CreateLikeCommentView.as_view(), name='create_like_comment'),
+    path('comments/<int:comment_id>/like/delete/', DeleteLikeCommentView.as_view(), name='delete_like_comment'),
 
     # 3.1.8 Підписка
     path('followings/<int:following_id>/', FollowingView.as_view(), name='create_following'),

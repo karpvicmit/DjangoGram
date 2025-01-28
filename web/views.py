@@ -3,10 +3,11 @@ from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
 
-from core.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, PostImageFormSet, PostImageForm, PostTagForm
+from core.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, PostImageFormSet, PostImageForm, \
+    PostTagForm, CommentForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
-from core.models import Profile, User, PostImage, Post
+from core.models import Profile, User, PostImage, Post, Comment, PostLike, CommentLike
 from django.core.files.storage import default_storage
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
@@ -112,8 +113,8 @@ class FeedView(View):
                  .filter(user = request.user)
                  .order_by('-created_at')
                  .select_related('user')
-                 .prefetch_related('post_image', 'post_tag'))
-        return render(request, 'feed.html', {'posts': posts})
+                 .prefetch_related('post_image', 'post_tag', 'post_like'))
+        return render(request, '../templates/feed.html', {'posts': posts})
 
 
 # 3.1.4 Пости
@@ -209,23 +210,71 @@ class DeletePostView(View):
 
 
 # 3.1.5 Коментарі
-class CommentView(View):
+class CommentFeedView(View):
     def get(self, request, post_id:int):
-        return JsonResponse({})  # Форма створення нового коментаря
+        comments = (Comment.objects
+                 .filter(post=post_id)
+                 .order_by('-created_at')
+                 .prefetch_related('post', 'user'))
+        context = {
+            'post_id': post_id,
+            'comments': comments,
+        }
+        return render(request, '../templates/comment/comment_feed.html', context)
+
+
+class CreateCommentView(View):
+    def get(self, request, post_id:int):
+        context = {
+            'comment_form': CommentForm(),
+            'post_id': post_id,
+        }
+        return render(request, 'comment/create_comment.html', context)
 
     def post(self, request, post_id:int):
-        return JsonResponse({})  # Обробка даних форми створення коментаря
+        post = get_object_or_404(Post, id=post_id)
+        comment_form = CommentForm(request.POST)
 
+        if comment_form.is_valid():
+            comment_form = comment_form.save(commit=False)
+            comment_form.post = post
+            comment_form.user = request.user
+            comment_form.save()
+
+        return redirect('comments', post_id=post_id )
 
 class EditCommentView(View):
     def get(self, request, post_id:int, comment_id:int):
-        return JsonResponse({})  # Форма редагування коментаря
+        comment = get_object_or_404(Comment, id=comment_id)
+        comment_form = CommentForm(instance=comment)
+        context = {
+            'post_id': post_id,
+            'comment_id': comment_id,
+            'comment_form': comment_form,
+        }
+        return render(request, 'comment/edit_comment.html', context)
 
     def post(self, request, post_id:int, comment_id:int):
-        return JsonResponse({})  # Обробка даних форми редагування коментаря
+        comment = get_object_or_404(Comment, id=comment_id)
+        comment_form = CommentForm(request.POST, instance=comment)
 
-    def delete(self, request, post_id:int, comment_id:int):
-        return JsonResponse({})  # Видалення коментаря
+        if comment_form.is_valid():
+            comment_form.save()
+
+        return redirect('comments', post_id=post_id )
+
+class DeleteCommentView(View):
+    def get(self, request, post_id:int, comment_id:int):
+        context = {
+            'post_id': post_id,
+            'comment_id': comment_id,
+        }
+        return render(request, 'comment/delete_comment.html', context)
+
+    def post(self, request, post_id:int, comment_id:int):
+        comment = get_object_or_404(Comment, id=comment_id, post_id=post_id)
+        comment.delete()
+        return redirect('comments', post_id=post_id )
 
 
 # 3.1.6 Теги
@@ -267,24 +316,32 @@ class EditTagCommentView(View):
         return JsonResponse({})  # Видалення тега до коментаря
 
 
-# 3.1.7 Лайки (Діслайки)
-class LikePostView(View):
-    def post(self, request, post_id:int, value:int):
-        value = bool(value)
-        return JsonResponse({})  # Додавання лайка/діслайка до поста
+# 3.1.7 Лайки
+class CreateLikePostView(View):
+    def post(self, request, post_id:int):
+        PostLike.objects.create(user_id=request.user.id, post_id=post_id)
+        likes_count = PostLike.objects.filter(post_id=post_id).count()
+        return JsonResponse({'likes_count': likes_count})
 
-    def delete(self, request, post_id:int):
-        return JsonResponse({})  # Видалення лайка/діслайка до поста
+class DeleteLikePostView(View):
+    def post(self, request, post_id:int):
+        post_like = get_object_or_404(PostLike, post_id=post_id, user_id=request.user.id)
+        post_like.delete()
+        likes_count = PostLike.objects.filter(post_id=post_id).count()
+        return JsonResponse({'likes_count': likes_count})
 
+class CreateLikeCommentView(View):
+    def post(self, request, comment_id:int):
+        CommentLike.objects.create(comment_id=comment_id, user_id=request.user.id)
+        likes_count = PostLike.objects.filter(comment_id=comment_id).count()
+        return JsonResponse({'likes_count': likes_count})
 
-class LikeCommentView(View):
-    def post(self, request, comment_id:int, value:int):
-        value = bool(value)
-        return JsonResponse({})  # Додавання лайка/діслайка до коментаря
-
-    def delete(self, request, comment_id:int):
-        return JsonResponse({})  # Видалення лайка/діслайка до коментаря
-
+class DeleteLikeCommentView(View):
+    def post(self, request, comment_id:int):
+        comment_like = get_object_or_404(CommentLike, comment_id=comment_id, user_id=request.user.id)
+        comment_like.delete()
+        likes_count = PostLike.objects.filter(comment_id=comment_id).count()
+        return JsonResponse({'likes_count': likes_count})
 
 # 3.1.8 Підписка
 class FollowingView(View):

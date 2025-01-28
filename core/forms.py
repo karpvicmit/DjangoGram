@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
-from .models import User, Profile, Post, PostImage, PostTag
+from .models import User, Profile, Post, PostImage, PostTag, Comment
 from django.forms import inlineformset_factory
 
 class UserForm(UserCreationForm):
@@ -51,6 +51,9 @@ class PostImageForm(forms.ModelForm):
             'id': forms.HiddenInput(),
         }
 
+PostImageFormSet = inlineformset_factory(Post, PostImage, PostImageForm, extra=1, can_delete=True)
+
+
 class PostTagForm(forms.ModelForm):
     class Meta:
         model = PostTag
@@ -61,4 +64,12 @@ class PostTagForm(forms.ModelForm):
         }
 
 PostTagFormSet = inlineformset_factory(Post, PostTag, PostTagForm, extra=1, can_delete=True)
-PostImageFormSet = inlineformset_factory(Post, PostImage, PostImageForm, extra=1, can_delete=True)
+
+class CommentForm(forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ['content']
+        widgets = {
+            'content': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }
+

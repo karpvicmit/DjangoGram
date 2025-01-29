@@ -26,3 +26,27 @@ document.getElementById("new-comment-form").addEventListener("submit", function(
     })
     .catch(error => console.error("Error:", error));
 });
+
+document.querySelectorAll('.like').forEach(element => {
+    element.addEventListener('click', function() {
+        const likes_count_span = this.querySelector('span');
+        const post_id = this.getAttribute('data-post')
+        const csrfToken = this.getAttribute('data-token')
+        let url = `/posts/${post_id}/like/delete/`
+        if (this.classList.contains('active')) {
+            url = `/posts/${post_id}/like/create/`
+        }
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken
+            },
+        })
+        .then(response => response.json())
+        .then(data => {
+            likes_count_span.textContent = data.likes_count;
+        })
+        .catch(error => console.error('Error:', error));
+        });
+});

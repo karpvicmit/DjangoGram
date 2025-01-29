@@ -2,6 +2,7 @@ from django.views import View
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
+from django.views.decorators.csrf import csrf_exempt
 
 from core.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, PostImageFormSet, PostImageForm, \
     PostTagForm, CommentForm
@@ -10,6 +11,7 @@ from django.contrib import messages
 from core.models import Profile, User, PostImage, Post, Comment, PostLike, CommentLike
 from django.core.files.storage import default_storage
 from django.db.models.signals import post_delete
+from django.db.models import Count, Exists, OuterRef
 from django.dispatch import receiver
 
 # 3.1.1 Реєстрація та аутентифікація
@@ -109,11 +111,18 @@ class UserProfileView(View):
 # 3.1.3 Стрічка
 class FeedView(View):
     def get(self, request):
+        user_liked = PostLike.objects.filter(post=OuterRef('pk'), user=request.user)
         posts = (Post.objects
-                 .filter(user = request.user)
-                 .order_by('-created_at')
-                 .select_related('user')
-                 .prefetch_related('post_image', 'post_tag', 'post_like'))
+                    .filter(user = request.user)
+                    .order_by('-created_at')
+                    .select_related('user')
+                    .prefetch_related('post_image', 'post_tag')
+                    .annotate(
+                        likes_count=Count('postlike'),
+                        user_like=Exists(user_liked)
+                    )
+                 )
+
         return render(request, '../templates/feed.html', {'posts': posts})
 
 
@@ -212,10 +221,15 @@ class DeletePostView(View):
 # 3.1.5 Коментарі
 class CommentFeedView(View):
     def get(self, request, post_id:int):
+        user_liked = CommentLike.objects.filter(comment=OuterRef('pk'), user=request.user)
         comments = (Comment.objects
-                 .filter(post=post_id)
-                 .order_by('-created_at')
-                 .prefetch_related('post', 'user'))
+                    .filter(post=post_id)
+                    .order_by('-created_at')
+                    .prefetch_related('post', 'user')
+                    .annotate(
+                        likes_count=Count('commentlike'),
+                        user_like=Exists(user_liked)
+                    ))
         context = {
             'post_id': post_id,
             'comments': comments,
@@ -333,14 +347,14 @@ class DeleteLikePostView(View):
 class CreateLikeCommentView(View):
     def post(self, request, comment_id:int):
         CommentLike.objects.create(comment_id=comment_id, user_id=request.user.id)
-        likes_count = PostLike.objects.filter(comment_id=comment_id).count()
+        likes_count = CommentLike.objects.filter(comment_id=comment_id).count()
         return JsonResponse({'likes_count': likes_count})
 
 class DeleteLikeCommentView(View):
     def post(self, request, comment_id:int):
         comment_like = get_object_or_404(CommentLike, comment_id=comment_id, user_id=request.user.id)
         comment_like.delete()
-        likes_count = PostLike.objects.filter(comment_id=comment_id).count()
+        likes_count = CommentLike.objects.filter(comment_id=comment_id).count()
         return JsonResponse({'likes_count': likes_count})
 
 # 3.1.8 Підписка

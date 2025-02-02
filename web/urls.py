@@ -10,7 +10,6 @@ from web.views import (
     CreatePostImageForm, CreatePostTagForm, CommentFeedView, DeleteCommentView
 )
 
-
 urlpatterns = [
     path('', lambda request: redirect('login')),
 

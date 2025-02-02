@@ -2,8 +2,6 @@ from django.views import View
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
-from django.views.decorators.csrf import csrf_exempt
-
 from core.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, PostImageFormSet, PostImageForm, \
     PostTagForm, CommentForm
 from django.contrib.auth.forms import AuthenticationForm
@@ -242,8 +240,9 @@ class CreateCommentView(View):
         context = {
             'comment_form': CommentForm(),
             'post_id': post_id,
+            'url': request.path
         }
-        return render(request, 'comment/create_comment.html', context)
+        return render(request, 'comment/comment_form.html', context)
 
     def post(self, request, post_id:int):
         post = get_object_or_404(Post, id=post_id)
@@ -255,18 +254,18 @@ class CreateCommentView(View):
             comment_form.user = request.user
             comment_form.save()
 
-        return redirect('comments', post_id=post_id )
+        return JsonResponse({})
 
 class EditCommentView(View):
     def get(self, request, post_id:int, comment_id:int):
         comment = get_object_or_404(Comment, id=comment_id)
         comment_form = CommentForm(instance=comment)
         context = {
-            'post_id': post_id,
-            'comment_id': comment_id,
             'comment_form': comment_form,
+            'post_id': post_id,
+            'url': request.path
         }
-        return render(request, 'comment/edit_comment.html', context)
+        return render(request, 'comment/comment_form.html', context)
 
     def post(self, request, post_id:int, comment_id:int):
         comment = get_object_or_404(Comment, id=comment_id)
@@ -275,7 +274,7 @@ class EditCommentView(View):
         if comment_form.is_valid():
             comment_form.save()
 
-        return redirect('comments', post_id=post_id )
+        return JsonResponse({})
 
 class DeleteCommentView(View):
     def get(self, request, post_id:int, comment_id:int):

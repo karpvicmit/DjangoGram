@@ -1,52 +1,67 @@
-const commentsModal = document.getElementById('comments-modal')
-if (commentsModal) {
-  commentsModal.addEventListener('show.bs.modal', event => {
-    const button = event.relatedTarget;
-    const post_id = button.getAttribute('data-bs-post');
-    const modalTitle = commentsModal.querySelector('.modal-title');
-    document.getElementById("new-comment-form").setAttribute('data-bs-post', post_id)
-    modalTitle.textContent = `Comments for Post # ${post_id}`
-  })
-}
 
-document.getElementById("new-comment-form").addEventListener("submit", function(event) {
-    event.preventDefault();
-    const commentContainer = commentsModal.querySelector('.modal-body');
-    const post_id = this.getAttribute('data-bs-post')
+function showComment(el) {
+    const comment_modal_id = el.getAttribute('data-bs-target')
+    const comment_modal = document.querySelector(comment_modal_id);
+    const url = el.getAttribute('data-url');
+    const csrfToken = el.getAttribute('data-token');
+    const modalContent = comment_modal.querySelector('.modal-content');
 
-    let formData = new FormData(this);
-
-    fetch(`/posts/${post_id}/comments/create/`, {
-        method: "POST",
-        body: formData
+    fetch(url, {
+        method: 'GET',
+        headers: {
+            'X-CSRFToken': csrfToken
+        },
     })
     .then(response => response.text())
-    .then(commentHtml => {
-        commentContainer.insertAdjacentHTML("beforeend", commentHtml);
+    .then(data => {
+        modalContent.innerHTML = data;
     })
-    .catch(error => console.error("Error:", error));
-});
+    .catch(error => console.error('Error:', error));
+}
 
-document.querySelectorAll('.like').forEach(element => {
-    element.addEventListener('click', function() {
-        const likes_count_span = this.querySelector('span');
-        const post_id = this.getAttribute('data-post')
-        const csrfToken = this.getAttribute('data-token')
-        let url = `/posts/${post_id}/like/delete/`
-        if (this.classList.contains('active')) {
-            url = `/posts/${post_id}/like/create/`
+function changeLike(el) {
+    const csrfToken = el.getAttribute('data-token');
+    const item_name = el.getAttribute('data-item-name');
+    const item_id = el.getAttribute('data-item-id');
+    const likes_count_span = document.getElementById(`${item_name}-${item_id}-like-count`);
+
+    let url = `/${item_name}/${item_id}/like/delete/`
+
+    if (el.checked){
+        url = `/${item_name}/${item_id}/like/create/`
+    }
+
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrfToken
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        likes_count_span.textContent = data.likes_count;
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+function makeComment(event, form) {
+    event.preventDefault();
+
+    const url = form.getAttribute('data-url');
+    const btnClose = document.querySelector('.back-to-comment-feed')
+
+    fetch(url, {
+        method: 'POST',
+        body: new FormData(form)
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`Error: ${response.status}`);
         }
+        return response.json();
+    })
+    .catch(error => console.error('Error:', error));
 
-        fetch(url, {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': csrfToken
-            },
-        })
-        .then(response => response.json())
-        .then(data => {
-            likes_count_span.textContent = data.likes_count;
-        })
-        .catch(error => console.error('Error:', error));
-        });
-});
+    btnClose.click();
+
+}

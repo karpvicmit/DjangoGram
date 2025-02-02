@@ -2,8 +2,6 @@ from django.views import View
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
-from django.views.decorators.csrf import csrf_exempt
-
 from core.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, PostImageFormSet, PostImageForm, \
     PostTagForm, CommentForm
 from django.contrib.auth.forms import AuthenticationForm
@@ -14,12 +12,19 @@ from django.db.models.signals import post_delete
 from django.db.models import Count, Exists, OuterRef
 from django.dispatch import receiver
 
+
+class RenderFormMixin:
+    def render(self, request, form):
+        return render(request, self.template, {'form': form})
+
+
 # 3.1.1 Реєстрація та аутентифікація
 
-class SignupView(View):
+class SignupView(View, RenderFormMixin):
+    template = 'registration/signup.html'
+
     def get(self, request):
-        form = UserForm()
-        return render(request, 'registration/signup.html', {'form': form})
+        return self.render(request, UserForm())
 
     def post(self, request):
         form = UserForm(request.POST, request.FILES)
@@ -31,14 +36,16 @@ class SignupView(View):
             return redirect('feed')
         else:
             messages.error(request, "Unsuccessful registration. Invalid information.")
-        return render(request, 'registration/signup.html', {'form': form})
+        return self.render(request, form)
 
-class LoginView(View):
+class LoginView(View, RenderFormMixin):
+    template = 'registration/login.html'
+
     def get(self, request):
-        form = AuthenticationForm()
-        return render(request, 'registration/login.html', {'form': form})
+        return self.render(request, AuthenticationForm())
 
-    def post(self, request):
+
+def post(self, request):
         form = AuthenticationForm(data=request.POST)
         if form.is_valid():
             form.clean()
@@ -52,7 +59,7 @@ class LoginView(View):
         else:
             messages.error(request, "Invalid username or password.")
 
-        return render(request, 'registration/login.html', {'form': form})
+        return self.render(request, form)
 
 
 class LogoutView(View):
@@ -242,8 +249,9 @@ class CreateCommentView(View):
         context = {
             'comment_form': CommentForm(),
             'post_id': post_id,
+            'url': request.path
         }
-        return render(request, 'comment/create_comment.html', context)
+        return render(request, 'comment/comment_form.html', context)
 
     def post(self, request, post_id:int):
         post = get_object_or_404(Post, id=post_id)
@@ -255,18 +263,18 @@ class CreateCommentView(View):
             comment_form.user = request.user
             comment_form.save()
 
-        return redirect('comments', post_id=post_id )
+        return JsonResponse({})
 
 class EditCommentView(View):
     def get(self, request, post_id:int, comment_id:int):
         comment = get_object_or_404(Comment, id=comment_id)
         comment_form = CommentForm(instance=comment)
         context = {
-            'post_id': post_id,
-            'comment_id': comment_id,
             'comment_form': comment_form,
+            'post_id': post_id,
+            'url': request.path
         }
-        return render(request, 'comment/edit_comment.html', context)
+        return render(request, 'comment/comment_form.html', context)
 
     def post(self, request, post_id:int, comment_id:int):
         comment = get_object_or_404(Comment, id=comment_id)
@@ -275,7 +283,7 @@ class EditCommentView(View):
         if comment_form.is_valid():
             comment_form.save()
 
-        return redirect('comments', post_id=post_id )
+        return JsonResponse({})
 
 class DeleteCommentView(View):
     def get(self, request, post_id:int, comment_id:int):

@@ -47,21 +47,34 @@
                         Description
                     </button>
 
-{#                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#comments-modal" data-bs-post="{{ post.id }}">#}
-{#                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-people-fill" viewBox="0 0 16 16">#}
-{#                          <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/>#}
-{#                        </svg>#}
-{#                        Comments#}
-{#                    </button>#}
-
-                    <button type="button" class="btn btn-outline-danger {% if post.user_like %} active {% endif %} like"
-                            data-bs-toggle="button" data-post="{{ post.id }}" data-token="{{ csrf_token }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-suit-heart" viewBox="0 0 16 16">
-                          <path d="m8 6.236-.894-1.789c-.222-.443-.607-1.08-1.152-1.595C5.418 2.345 4.776 2 4 2 2.324 2 1 3.326 1 4.92c0 1.211.554 2.066 1.868 3.37.337.334.721.695 1.146 1.093C5.122 10.423 6.5 11.717 8 13.447c1.5-1.73 2.878-3.024 3.986-4.064.425-.398.81-.76 1.146-1.093C14.446 6.986 15 6.131 15 4.92 15 3.326 13.676 2 12 2c-.777 0-1.418.345-1.954.852-.545.515-.93 1.152-1.152 1.595zm.392 8.292a.513.513 0 0 1-.784 0c-1.601-1.902-3.05-3.262-4.243-4.381C1.3 8.208 0 6.989 0 4.92 0 2.755 1.79 1 4 1c1.6 0 2.719 1.05 3.404 2.008.26.365.458.716.596.992a7.6 7.6 0 0 1 .596-.992C9.281 2.049 10.4 1 12 1c2.21 0 4 1.755 4 3.92 0 2.069-1.3 3.288-3.365 5.227-1.193 1.12-2.642 2.48-4.243 4.38z"/>
+                    <button type="button"
+                            class="btn btn-primary"
+                            onclick="showComment(this)"
+                            data-bs-toggle="modal"
+                            data-bs-target="#comment-feed-modal"
+                            data-url="/posts/{{ post.id }}/comments/"
+                            data-token="{{ csrf_token }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-people-fill" viewBox="0 0 16 16">
+                          <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/>
                         </svg>
-                        Like
-                        <span class="badge text-bg-secondary">{{ post.likes_count }}</span>
+                        Comments
                     </button>
+
+                    <input type="checkbox"
+                           class="btn-check like"
+                           onchange="changeLike(this)"
+                           id="posts-{{ post.id }}-like"
+                           data-item-name="posts"
+                           data-item-id="{{ post.id }}"
+                           data-token="{{ csrf_token }}"
+                           {% if post.user_like %}checked{% endif %}
+                           autocomplete="off">
+                    <label class="btn btn-outline-danger" for="posts-{{ post.id }}-like">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-heart-fill" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
+                        </svg>
+                        <span id="posts-{{ post.id }}-like-count" class="badge text-bg-light">{{ post.likes_count }}</span>
+                    </label>
 
                     <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-tags-fill" viewBox="0 0 16 16">
@@ -91,33 +104,20 @@
             </div>
         {% endfor %}
     </div>
-    <div class="modal fade" id="comments-modal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+
+    <div class="modal fade" id="comment-feed-modal" tabindex="-1" aria-labelledby="comment feed" aria-hidden="true">
         <div class="modal-dialog modal-dialog-scrollable">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h1 class="modal-title fs-5" id="exampleModalLabel">Modal title</h1>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body container mt-5">
-                </div>
-                <div class="modal-footer">
-                    <form id="new-comment-form"
-                          class="w-100 row g-2"
-                          method="post"
-                          enctype="multipart/form-data">
-                        {% csrf_token %}
-                        <textarea class="form-control"
-                                  id="new-comment-content"
-                                  name="content"
-                                  rows="5"
-                                  aria-label="new comment"></textarea>
-                        <button type="submit" class="btn btn-primary">Save</button>
-                    </form>
-                </div>
             </div>
         </div>
     </div>
 
+    <div class="modal fade" id="comment-form-modal" tabindex="-1" aria-labelledby="comment form" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+            </div>
+        </div>
+    </div>
 
     <footer class="bg-dark text-white text-center py-3 sticky-bottom">
         <nav class="navbar navbar-expand-lg navbar-dark bg-dark">

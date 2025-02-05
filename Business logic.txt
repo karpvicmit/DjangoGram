@@ -107,19 +107,19 @@
     - Видалення лайка (діслайка) до коментаря - 'DELETE /comments/<int:comment_id>/like'
 
 3.1.6 Підписка:
-    - Створення підписки - 'POST /followings/<int:following_id>'
-    - Видалення підписки - 'DELETE /followings/<int:following_id>'
-    - Перегляд підписок - 'GET /followings'
-    - Перегляд підписників - 'GET /followers'
+    - Створення підписки - 'POST /followings/<int:following_id>/create/'
+    - Видалення підписки - 'POST /followings/<int:following_id>/delete/'
+    - Перегляд підписок - 'GET /followings/'
+    - Перегляд підписників - 'GET /followers/'
 
 3.1.7 Повідомлення:
-    - Перегляд вхідних повідомлень - 'GET /messages/inbox>'
-    - Перегляд надісланих повідомлень - 'GET /messages/sent>'
-    - Форма створення нового повідомлення - 'GET /messages/create'
-    - Обробка даних форми створення нового повідомлення - 'POST messages/create'
-    - Форма редагування повідомлення - 'GET messages/<int:message_id>/edit'
-    - Обробка даних форми редагування повідомлення - 'POST messages/<int:message_id>/edit'
-    - Видалення повідомлення - 'POST messages/<int:message_id>/delete'
+    - Перегляд вхідних повідомлень - 'GET /messages/inbox/'
+    - Перегляд надісланих повідомлень - 'GET /messages/sent/'
+    - Форма створення нового повідомлення - 'GET /messages/create/'
+    - Обробка даних форми створення нового повідомлення - 'POST messages/create/'
+    - Форма редагування повідомлення - 'GET messages/<int:message_id>/edit/'
+    - Обробка даних форми редагування повідомлення - 'POST messages/<int:message_id>/edit/'
+    - Видалення повідомлення - 'POST messages/<int:message_id>/delete/'
 
 3.2 REST API версія
 

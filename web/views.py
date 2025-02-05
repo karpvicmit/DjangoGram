@@ -6,7 +6,7 @@ from core.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, Post
     PostTagForm, CommentForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
-from core.models import Profile, User, PostImage, Post, Comment, PostLike, CommentLike
+from core.models import Profile, User, PostImage, Post, Comment, PostLike, CommentLike, Follow
 from django.core.files.storage import default_storage
 from django.db.models.signals import post_delete
 from django.db.models import Count, Exists, OuterRef
@@ -45,7 +45,7 @@ class LoginView(View, RenderFormMixin):
         return self.render(request, AuthenticationForm())
 
 
-def post(self, request):
+    def post(self, request):
         form = AuthenticationForm(data=request.POST)
         if form.is_valid():
             form.clean()
@@ -84,10 +84,7 @@ class EditProfileView(View):
         form = UserProfileForm(request.POST, request.FILES, instance=user_profile)
         if form.is_valid():
             form.save()
-            return redirect('edit_profile')
-
-    def delete(self, request):
-        return JsonResponse({})  # Видалення профілю
+            return redirect('profile')
 
 class DeleteProfileView(View):
     def get(self, request):
@@ -112,15 +109,17 @@ class DeleteProfileView(View):
 class UserProfileView(View):
     def get(self, request, user_id:int):
         user = get_object_or_404(User, id=user_id)
-        return render(request, 'profile/profile.html', {'user': user})
+        is_follower = Follow.objects.filter(user_follower=request.user, user_following=user_id).exists()
+        return render(request, 'profile/profile.html', {'user': user, 'is_follower': is_follower})
 
 
 # 3.1.3 Стрічка
 class FeedView(View):
     def get(self, request):
         user_liked = PostLike.objects.filter(post=OuterRef('pk'), user=request.user)
+        followings = request.user.following.all().values_list('user_following_id', flat=True)
         posts = (Post.objects
-                    .filter(user = request.user)
+                    .filter(user__id__in=list(followings) + [request.user.id])
                     .order_by('-created_at')
                     .select_related('user')
                     .prefetch_related('post_image', 'post_tag')
@@ -131,7 +130,6 @@ class FeedView(View):
                  )
 
         return render(request, '../templates/feed.html', {'posts': posts})
-
 
 # 3.1.4 Пости
 
@@ -366,16 +364,38 @@ class DeleteLikeCommentView(View):
         return JsonResponse({'likes_count': likes_count})
 
 # 3.1.8 Підписка
-class FollowingView(View):
+class CreateFollowingView(View):
     def post(self, request, following_id:int):
-        return JsonResponse({})  # Створення підписки
+        user_following = get_object_or_404(User, id=following_id)
+        if request.user == user_following:
+            return JsonResponse({'error': "You can't subscribe to yourself."}, status=400)
 
-    def delete(self, request, following_id:int):
-        return JsonResponse({})  # Видалення підписки
+        follow, created = Follow.objects.get_or_create(user_follower=request.user, user_following=user_following)
+        if created:
+            return JsonResponse({'message': 'Subscription completed!'})
+        return JsonResponse({'message': 'You are already subscribed.'})
 
-    def get(self, request):
-        return JsonResponse({})  # Перегляд підписок та підписників
 
+class DeleteFollowingView(View):
+    def post(self, request, following_id:int):
+        user_following = get_object_or_404(User, id=following_id)
+        follow = Follow.objects.filter(user_follower=request.user, user_following=user_following)
+        if follow.exists():
+            follow.delete()
+            return JsonResponse({'message': 'Subscription removed.'})
+        return JsonResponse({'error': 'You are not subscribed to this user.'}, status=400)
+
+class FollowingsView(View):
+    def get(self, request, user_id):
+        user = get_object_or_404(User, id=user_id)
+        following = user.following.all().values_list('user_following__id', 'user_following__username')
+        return JsonResponse({'following': list(following)})
+
+class FollowersView(View):
+    def get(self, request, user_id):
+        user = get_object_or_404(User, id=user_id)
+        followers = user.followers.all().values_list('user_follower__id', 'user_follower__username')
+        return JsonResponse({'followers': list(followers)})
 
 # 3.1.9 Повідомлення
 class InboxMessagesView(View):

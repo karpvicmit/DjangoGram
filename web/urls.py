@@ -1,3 +1,4 @@
+from Xlib.ext.randr import CreateMode
 from django.urls import path
 from django.shortcuts import redirect
 
@@ -6,8 +7,9 @@ from web.views import (
     SignupView, LoginView, ProfileView, EditProfileView, DeleteProfileView, UserProfileView,
     FeedView, PostDetailView, CreatePostView, EditPostView, CreateCommentView, EditCommentView, TagPostView,
     EditTagPostView, TagCommentView, EditTagCommentView, CreateLikePostView, DeleteLikePostView, CreateLikeCommentView,
-    DeleteLikeCommentView, FollowingView, InboxMessagesView, SentMessagesView, MessageView, EditMessageView, DeletePostView,
-    CreatePostImageForm, CreatePostTagForm, CommentFeedView, DeleteCommentView
+    DeleteLikeCommentView, CreateFollowingView, DeleteFollowingView, FollowingsView, FollowersView, InboxMessagesView,
+    SentMessagesView, MessageView, EditMessageView, DeletePostView, CreatePostImageForm, CreatePostTagForm,
+    CommentFeedView, DeleteCommentView,
 )
 
 urlpatterns = [
@@ -54,10 +56,10 @@ urlpatterns = [
     path('comments/<int:comment_id>/like/delete/', DeleteLikeCommentView.as_view(), name='delete_like_comment'),
 
     # 3.1.8 Підписка
-    path('followings/<int:following_id>/', FollowingView.as_view(), name='create_following'),
-    path('followings/<int:following_id>/delete/', FollowingView.as_view(), name='delete_following'),
-    path('followings/', FollowingView.as_view(), name='view_followings'),
-    path('followers/', FollowingView.as_view(), name='view_followers'),
+    path('followings/<int:following_id>/create/', CreateFollowingView.as_view(), name='create_following'),
+    path('followings/<int:following_id>/delete/', DeleteFollowingView.as_view(), name='delete_following'),
+    path('followings/', FollowingsView.as_view(), name='view_followings'),
+    path('followers/', FollowersView.as_view(), name='view_followers'),
 
     # 3.1.9 Повідомлення
     path('messages/inbox/', InboxMessagesView.as_view(), name='inbox_messages'),

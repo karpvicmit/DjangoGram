@@ -13,18 +13,18 @@ class UserForm(UserCreationForm):
         model = User
         fields = ("username", "email", "password1", "password2", "full_name", "bio", "avatar")
 
-    # def save(self, commit=True):
-    #     user = super().save(commit=False)
-    #     user.email = self.cleaned_data["email"]
-    #     if commit:
-    #         user.save()
-    #         Profile.objects.create(
-    #             user=user,
-    #             full_name=self.cleaned_data["full_name"],
-    #             bio=self.cleaned_data["bio"],
-    #             avatar=self.cleaned_data["avatar"]
-    #         )
-    #     return user
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.email = self.cleaned_data["email"]
+        if commit:
+            user.save()
+            Profile.objects.create(
+                user=user,
+                full_name=self.cleaned_data["full_name"],
+                bio=self.cleaned_data["bio"],
+                avatar=self.cleaned_data["avatar"]
+            )
+        return user
 
 class UserProfileForm(forms.ModelForm):
     class Meta:

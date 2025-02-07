@@ -1,15 +1,17 @@
-from Xlib.ext.randr import CreateMode
 from django.urls import path
 from django.shortcuts import redirect
-
-from web import views
 from web.views import (
-    SignupView, LoginView, ProfileView, EditProfileView, DeleteProfileView, UserProfileView,
-    FeedView, PostDetailView, CreatePostView, EditPostView, CreateCommentView, EditCommentView, TagPostView,
-    EditTagPostView, TagCommentView, EditTagCommentView, CreateLikePostView, DeleteLikePostView, CreateLikeCommentView,
-    DeleteLikeCommentView, CreateFollowingView, DeleteFollowingView, FollowingsView, FollowersView, InboxMessagesView,
-    SentMessagesView, MessageView, EditMessageView, DeletePostView, CreatePostImageForm, CreatePostTagForm,
-    CommentFeedView, DeleteCommentView,
+    SignupView, LoginView, LogoutView,
+    ProfileView, EditProfileView, DeleteProfileView, UserProfileView,
+    FeedView,
+    PostDetailView, CreatePostView, EditPostView, DeletePostView,
+    CreatePostImageForm,
+    CreatePostTagForm,
+    CreateCommentView, EditCommentView, CommentFeedView, DeleteCommentView,
+    CreateLikePostView, DeleteLikePostView,
+    CreateLikeCommentView, DeleteLikeCommentView,
+    CreateFollowingView, DeleteFollowingView, FollowingsView, FollowersView,
+    InboxMessagesView, SentMessagesView, MessageView, EditMessageView, DeleteMessageView,
 )
 
 urlpatterns = [
@@ -39,15 +41,15 @@ urlpatterns = [
     path('posts/<int:post_id>/comments/<int:comment_id>/delete/',DeleteCommentView.as_view(), name='delete_comment'),
 
     # 3.1.6 Теги
-    path('posts/<int:post_id>/tags/create/', TagPostView.as_view(), name='create_tag_post'),
-    path('posts/<int:post_id>/tags/<int:tag_id>/edit/', EditTagPostView.as_view(), name='edit_tag_post'),
-    path('posts/<int:post_id>/tags/<int:tag_id>/delete/', EditTagPostView.as_view(), name='delete_tag_post'),
-
+    # path('posts/<int:post_id>/tags/create/', TagPostView.as_view(), name='create_tag_post'),
+    # path('posts/<int:post_id>/tags/<int:tag_id>/edit/', EditTagPostView.as_view(), name='edit_tag_post'),
+    # path('posts/<int:post_id>/tags/<int:tag_id>/delete/', EditTagPostView.as_view(), name='delete_tag_post'),
+    #
     path('posts/tag/create/', CreatePostTagForm.as_view(), name='create_post_tag_form'),
-
-    path('comments/<int:comment_id>/tags/create/', TagCommentView.as_view(), name='create_tag_comment'),
-    path('comments/<int:comment_id>/tags/<int:tag_id>/edit/', EditTagCommentView.as_view(), name='edit_tag_comment'),
-    path('comments/<int:comment_id>/tags/<int:tag_id>/delete/', EditTagCommentView.as_view(), name='delete_tag_comment'),
+    #
+    # path('comments/<int:comment_id>/tags/create/', TagCommentView.as_view(), name='create_tag_comment'),
+    # path('comments/<int:comment_id>/tags/<int:tag_id>/edit/', EditTagCommentView.as_view(), name='edit_tag_comment'),
+    # path('comments/<int:comment_id>/tags/<int:tag_id>/delete/', EditTagCommentView.as_view(), name='delete_tag_comment'),
 
     # 3.1.7 Лайки
     path('posts/<int:post_id>/like/create/', CreateLikePostView.as_view(), name='create_like_post'),
@@ -73,4 +75,5 @@ urls_reg = [
     # 3.1.1 Реєстрація та аутентифікація
     path('signup/', SignupView.as_view(), name='signup'),
     path('login/', LoginView.as_view(), name='login'),
+    path('logout/', LogoutView.as_view(), name='logout'),
 ]

@@ -63,7 +63,7 @@ class LoginView(View, RenderFormMixin):
 
 
 class LogoutView(View):
-    def post(self, request):
+    def get(self, request):
         logout(request)
         return redirect('login')
 
@@ -296,46 +296,6 @@ class DeleteCommentView(View):
         comment.delete()
         return redirect('comments', post_id=post_id )
 
-
-# 3.1.6 Теги
-class TagPostView(View):
-    def get(self, request, post_id:int):
-        return JsonResponse({})  # Форма створення нового тега до поста
-
-    def post(self, request, post_id:int):
-        return JsonResponse({})  # Обробка даних форми створення нового тега
-
-
-class EditTagPostView(View):
-    def get(self, request, post_id:int, tag_id:int):
-        return JsonResponse({})  # Форма редагування тега
-
-    def post(self, request, post_id:int, tag_id:int):
-        return JsonResponse({})  # Обробка даних форми редагування тега
-
-    def delete(self, request, post_id:int, tag_id:int):
-        return JsonResponse({})  # Видалення тега
-
-
-class TagCommentView(View):
-    def get(self, request, comment_id:int):
-        return JsonResponse({})  # Форма створення нового тега до коментаря
-
-    def post(self, request, comment_id:int):
-        return JsonResponse({})  # Обробка даних форми створення нового тега
-
-
-class EditTagCommentView(View):
-    def get(self, request, comment_id:int, tag_id:int):
-        return JsonResponse({})  # Форма редагування тега до коментаря
-
-    def post(self, request, comment_id:int, tag_id:int):
-        return JsonResponse({})  # Обробка даних форми редагування тега до коментаря
-
-    def delete(self, request, comment_id:int, tag_id:int):
-        return JsonResponse({})  # Видалення тега до коментаря
-
-
 # 3.1.7 Лайки
 class CreateLikePostView(View):
     def post(self, request, post_id:int):
@@ -386,27 +346,32 @@ class DeleteFollowingView(View):
         return JsonResponse({'error': 'You are not subscribed to this user.'}, status=400)
 
 class FollowingsView(View):
-    def get(self, request, user_id):
-        user = get_object_or_404(User, id=user_id)
-        following = user.following.all().values_list('user_following__id', 'user_following__username')
-        return JsonResponse({'following': list(following)})
+    def get(self, request):
+
+        followings = User.objects.filter(followers__user_follower=request.user)
+        context = {
+            'title': f'Followings of {request.user.username}',
+            'users': followings,
+        }
+        return render(request, 'follow/user_list.html', context)
 
 class FollowersView(View):
-    def get(self, request, user_id):
-        user = get_object_or_404(User, id=user_id)
-        followers = user.followers.all().values_list('user_follower__id', 'user_follower__username')
-        return JsonResponse({'followers': list(followers)})
+    def get(self, request):
+        followers = User.objects.filter(following__user_following=request.user)
+        context = {
+            'title': f'Followers of {request.user.username}',
+            'users': followers,
+        }
+        return render(request, 'follow/user_list.html', context)
 
 # 3.1.9 Повідомлення
 class InboxMessagesView(View):
     def get(self, request):
         return JsonResponse({})  # Перегляд вхідних повідомлень
 
-
 class SentMessagesView(View):
     def get(self, request):
         return JsonResponse({})  # Перегляд надісланих повідомлень
-
 
 class MessageView(View):
     def get(self, request):
@@ -415,7 +380,6 @@ class MessageView(View):
     def post(self, request):
         return JsonResponse({})  # Обробка даних форми створення нового повідомлення
 
-
 class EditMessageView(View):
     def get(self, request, message_id:int):
         return JsonResponse({})  # Форма редагування повідомлення
@@ -423,5 +387,9 @@ class EditMessageView(View):
     def post(self, request, message_id:int):
         return JsonResponse({})  # Обробка даних форми редагування повідомлення
 
-    def delete(self, request, message_id:int):
-        return JsonResponse({})  # Видалення повідомлення
+class DeleteMessageView(View):
+    def get(self, request, message_id:int):
+        return JsonResponse({})  # Форма редагування повідомлення
+
+    def post(self, request, message_id:int):
+        return JsonResponse({})  # Обробка даних форми редагування повідомлення

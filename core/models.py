@@ -46,6 +46,7 @@ class Follow(models.Model):
     user_following = models.ForeignKey(User, related_name='followers', on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
 
+
 class Message(models.Model):
     user_sender = models.ForeignKey(User, related_name='sent_messages', on_delete=models.CASCADE)
     user_recipient = models.ForeignKey(User, related_name='received_messages', on_delete=models.CASCADE)

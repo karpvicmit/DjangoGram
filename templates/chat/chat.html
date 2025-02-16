@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+    <div class="container">
+        <h2>Chat with {{ recipient.username }}</h2>
+        <div id="chat-box" style="border:1px solid #ddd; padding:10px; height:300px; overflow-y:scroll;">
+            {% for message in messages %}
+                <div style="margin-bottom: 10px;">
+                    <strong>{% if message.user_sender == request.user %}You{% else %}{{ message.user_sender.username }}{% endif %}:</strong>
+                    {{ message.content }}
+                    <small style="color: gray;">{{ message.created_at|date:"H:i" }}</small>
+                </div>
+            {% endfor %}
+        </div>
+        <div id="message_form">
+            {% include 'chat/message_form.html' with recipient=recipient message_form=message_form btn_caption=btn_caption %}
+        </div>
+    </div>
+
+</body>
+</html>

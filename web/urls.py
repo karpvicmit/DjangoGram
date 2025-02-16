@@ -11,7 +11,8 @@ from web.views import (
     CreateLikePostView, DeleteLikePostView,
     CreateLikeCommentView, DeleteLikeCommentView,
     CreateFollowingView, DeleteFollowingView, FollowingsView, FollowersView,
-    InboxMessagesView, SentMessagesView, MessageView, EditMessageView, DeleteMessageView,
+    ChatListView, ChatView,
+    CreateMessageView, EditMessageView, DeleteMessageView
 )
 
 urlpatterns = [
@@ -63,10 +64,12 @@ urlpatterns = [
     path('followings/', FollowingsView.as_view(), name='view_followings'),
     path('followers/', FollowersView.as_view(), name='view_followers'),
 
-    # 3.1.9 Повідомлення
-    path('messages/inbox/', InboxMessagesView.as_view(), name='inbox_messages'),
-    path('messages/sent/', SentMessagesView.as_view(), name='sent_messages'),
-    path('messages/create/', MessageView.as_view(), name='create_message'),
+    # 3.1.9 Чати
+    path('chats/', ChatListView.as_view(), name='chats'),
+    path('chats/<int:user_recipient_id>', ChatView.as_view(), name='chat'),
+
+    # 3.1.10 Повідомлення
+    path('messages/create/', CreateMessageView.as_view(), name='create_message'),
     path('messages/<int:message_id>/edit/', EditMessageView.as_view(), name='edit_message'),
     path('messages/<int:message_id>/delete/', EditMessageView.as_view(), name='delete_message'),
 ]

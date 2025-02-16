@@ -1,17 +1,18 @@
+import json
+
 from django.views import View
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
 from core.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, PostImageFormSet, PostImageForm, \
-    PostTagForm, CommentForm
+    PostTagForm, CommentForm, MessageForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
-from core.models import Profile, User, PostImage, Post, Comment, PostLike, CommentLike, Follow
+from core.models import Profile, User, PostImage, Post, Comment, PostLike, CommentLike, Follow, Message
 from django.core.files.storage import default_storage
 from django.db.models.signals import post_delete
 from django.db.models import Count, Exists, OuterRef
 from django.dispatch import receiver
-
 
 class RenderFormMixin:
     def render(self, request, form):
@@ -29,9 +30,7 @@ class SignupView(View, RenderFormMixin):
     def post(self, request):
         form = UserForm(request.POST, request.FILES)
         if form.is_valid():
-            user = form.save(commit=False)
-            user.is_active = True
-            user.save()
+            user = form.save()
             login(request, user)
             return redirect('feed')
         else:
@@ -347,7 +346,6 @@ class DeleteFollowingView(View):
 
 class FollowingsView(View):
     def get(self, request):
-
         followings = User.objects.filter(followers__user_follower=request.user)
         context = {
             'title': f'Followings of {request.user.username}',
@@ -364,32 +362,70 @@ class FollowersView(View):
         }
         return render(request, 'follow/user_list.html', context)
 
-# 3.1.9 Повідомлення
-class InboxMessagesView(View):
+class ChatListView(View):
     def get(self, request):
-        return JsonResponse({})  # Перегляд вхідних повідомлень
+        context = {
+            'title': 'Chats',
+            'users': User.objects.exclude(id=request.user.id),
+        }
+        return render(request, 'chat/chat_list.html', context)
 
-class SentMessagesView(View):
-    def get(self, request):
-        return JsonResponse({})  # Перегляд надісланих повідомлень
+class ChatView(View):
+    def get(self, request, user_recipient_id:int):
+        recipient = get_object_or_404(User, id=user_recipient_id)
+        messages = Message.objects.filter(
+            user_sender=request.user, user_recipient=recipient
+        ) | Message.objects.filter(
+            user_sender=recipient, user_recipient=request.user
+        )
+        messages = messages.order_by('created_at')
+        context = {
+            'recipient': recipient,
+            'messages': messages,
+            'message_form': MessageForm(),
+            'btn_caption': 'Send',
+        }
 
-class MessageView(View):
-    def get(self, request):
-        return JsonResponse({})  # Форма створення нового повідомлення
+        return render(request, 'chat/chat.html', context)
 
-    def post(self, request):
-        return JsonResponse({})  # Обробка даних форми створення нового повідомлення
+class CreateMessageView(View):
+    def get(self, request, user_recipient_id):
+        context = {
+            'message_form': MessageForm(),
+            'recipient_id': user_recipient_id,
+            'url': url 'c'
+            'btn_caption': 'Send'
+        }
+        return render(request, 'chat/chat.html', context)
+
+    def post(self, request, user_recipient_id):
+        data = json.loads(request.body)
+        content = data.get('content')
+
+        recipient = get_object_or_404(User, id=user_recipient_id)
+
+        message = Message.objects.create(
+            user_sender=request.user,
+            user_recipient=recipient,
+            content=content
+        )
+        return JsonResponse({
+            'sender': request.user.username,
+            'recipient': recipient.username,
+            'content': content,
+            'created_at': message.created_at.strftime('%Y-%m-%d %H:%M:%S')
+        })
 
 class EditMessageView(View):
     def get(self, request, message_id:int):
-        return JsonResponse({})  # Форма редагування повідомлення
+        return JsonResponse({})
 
     def post(self, request, message_id:int):
-        return JsonResponse({})  # Обробка даних форми редагування повідомлення
+        return JsonResponse({})
 
 class DeleteMessageView(View):
     def get(self, request, message_id:int):
-        return JsonResponse({})  # Форма редагування повідомлення
+        return JsonResponse({})
 
     def post(self, request, message_id:int):
-        return JsonResponse({})  # Обробка даних форми редагування повідомлення
+        return JsonResponse({})

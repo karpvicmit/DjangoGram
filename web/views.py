@@ -4,11 +4,12 @@ from django.views import View
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
+from django.contrib.auth.mixins import LoginRequiredMixin
 from core.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, PostImageFormSet, PostImageForm, \
-    PostTagForm, CommentForm, MessageForm
+    PostTagForm, CommentForm, MessageForm, ChatForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
-from core.models import Profile, User, PostImage, Post, Comment, PostLike, CommentLike, Follow, Message
+from core.models import Profile, User, PostImage, Post, Comment, PostLike, CommentLike, Follow, Chat, Message
 from django.core.files.storage import default_storage
 from django.db.models.signals import post_delete
 from django.db.models import Count, Exists, OuterRef
@@ -362,70 +363,96 @@ class FollowersView(View):
         }
         return render(request, 'follow/user_list.html', context)
 
-class ChatListView(View):
+# 3.1.9 Чати
+class ChatListView(LoginRequiredMixin, View):
     def get(self, request):
-        context = {
-            'title': 'Chats',
-            'users': User.objects.exclude(id=request.user.id),
-        }
-        return render(request, 'chat/chat_list.html', context)
+        chats = Chat.objects.filter(members=request.user)
+        return render(request, 'chat/chat_list.html', {'chats': chats})
 
-class ChatView(View):
-    def get(self, request, user_recipient_id:int):
-        recipient = get_object_or_404(User, id=user_recipient_id)
-        messages = Message.objects.filter(
-            user_sender=request.user, user_recipient=recipient
-        ) | Message.objects.filter(
-            user_sender=recipient, user_recipient=request.user
-        )
-        messages = messages.order_by('created_at')
-        context = {
-            'recipient': recipient,
-            'messages': messages,
-            'message_form': MessageForm(),
-            'btn_caption': 'Send',
-        }
+class CreateChatView(LoginRequiredMixin, View):
+    def get(self, request):
+        form = ChatForm()
+        return render(request, 'chat/chat_form.html', {'form': form})
 
-        return render(request, 'chat/chat.html', context)
+    def post(self, request):
+        form = ChatForm(request.POST, request.FILES)
+        if form.is_valid():
+            chat = form.save(commit=False)
+            members = form.cleaned_data['members']
+            form.save()
+            chat.members.set(members | User.objects.filter(id=request.user.id))
 
-class CreateMessageView(View):
-    def get(self, request, user_recipient_id):
-        context = {
-            'message_form': MessageForm(),
-            'recipient_id': user_recipient_id,
-            'url': url 'c'
-            'btn_caption': 'Send'
-        }
-        return render(request, 'chat/chat.html', context)
+            return redirect('chat_list')
+        return render(request, 'chat/chat_form.html', {'form': form})
 
-    def post(self, request, user_recipient_id):
-        data = json.loads(request.body)
-        content = data.get('content')
+class ChatDetailView(LoginRequiredMixin, View):
+    def get(self, request, chat_id:int):
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        messages = Message.objects.filter(chat=chat).order_by('created_at')
+        form = MessageForm()
+        return render(request, 'chat/chat_detail.html', {'chat': chat, 'messages': messages, 'form': form})
 
-        recipient = get_object_or_404(User, id=user_recipient_id)
+class EditChatView(LoginRequiredMixin, View):
+    def get(self, request, chat_id):
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        form = ChatForm(instance=chat)
+        return render(request, 'chat/chat_form.html', {'form': form, 'chat': chat})
 
-        message = Message.objects.create(
-            user_sender=request.user,
-            user_recipient=recipient,
-            content=content
-        )
-        return JsonResponse({
-            'sender': request.user.username,
-            'recipient': recipient.username,
-            'content': content,
-            'created_at': message.created_at.strftime('%Y-%m-%d %H:%M:%S')
-        })
+    def post(self, request, chat_id):
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        form = ChatForm(request.POST, request.FILES, instance=chat)
+        if form.is_valid():
+            form.save()
+            return redirect('chat_list')
+        return render(request, 'chat/chat_form.html', {'form': form, 'chat': chat})
 
-class EditMessageView(View):
-    def get(self, request, message_id:int):
-        return JsonResponse({})
+class DeleteChatView(LoginRequiredMixin, View):
+    def get(self, request, chat_id):
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        return render(request, 'chat/chat_delete.html', {'chat': chat})
 
-    def post(self, request, message_id:int):
-        return JsonResponse({})
+    def post(self, request, chat_id):
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        chat.delete()
+        return redirect('chat_list')
 
-class DeleteMessageView(View):
-    def get(self, request, message_id:int):
-        return JsonResponse({})
+# 3.1.10 Повідомлення
+class CreateMessageView(LoginRequiredMixin, View):
+    def post(self, request, chat_id):
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        form = MessageForm(request.POST)
+        if form.is_valid():
+            message = form.save(commit=False)
+            message.chat = chat
+            message.sender = request.user
+            message.save()
+            message.recipients.set(chat.members.exclude(id=request.user.id))
+            return redirect('chat_detail', chat_id=chat.id)
+        return render(request, 'chat/chat_detail.html', {'chat': chat, 'form': form})
 
-    def post(self, request, message_id:int):
-        return JsonResponse({})
+
+class EditMessageView(LoginRequiredMixin, View):
+    def get(self, request, message_id):
+        message = get_object_or_404(Message, id=message_id, sender=request.user)
+        form = MessageForm(instance=message)
+        return render(request, 'chat/message_form.html', {'form': form, 'message': message})
+
+    def post(self, request, message_id):
+        message = get_object_or_404(Message, id=message_id, sender=request.user)
+        form = MessageForm(request.POST, instance=message)
+        if form.is_valid():
+            form.save()
+            return redirect('chat_detail', chat_id=message.chat.id)
+        return render(request, 'chat/message_form.html', {'form': form, 'message': message})
+
+
+class DeleteMessageView(LoginRequiredMixin, View):
+    def get(self, request, message_id):
+        message = get_object_or_404(Message, id=message_id, sender=request.user)
+        return render(request, 'chat/message_delete.html', {'message': message})
+
+    def post(self, request, message_id):
+        message = get_object_or_404(Message, id=message_id, sender=request.user)
+        chat_id = message.chat.id
+        message.delete()
+        return redirect('chat_detail', chat_id=chat_id)

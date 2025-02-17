@@ -46,9 +46,34 @@ class Follow(models.Model):
     user_following = models.ForeignKey(User, related_name='followers', on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
 
+class Chat(models.Model):
+    class Type(models.IntegerChoices):
+        PERSONAL = 1, 'Personal'
+        GROUP = 2, 'Group',
+
+    type = models.IntegerField(
+        choices=Type,
+        default=Type.PERSONAL,
+    )
+    members = models.ManyToManyField(User)
+    name = models.CharField(max_length=255, blank=True, null=True)
+    avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
+
 
 class Message(models.Model):
-    user_sender = models.ForeignKey(User, related_name='sent_messages', on_delete=models.CASCADE)
-    user_recipient = models.ForeignKey(User, related_name='received_messages', on_delete=models.CASCADE)
+    class Status(models.TextChoices):
+        SENT = "0", "Sent"
+        DELIVERED = "1", "Delivered"
+        UNSUCCESS = "2", "Error"
+
+    status = models.CharField(
+        max_length=1,
+        choices=Status,
+        default=Status.SENT,
+    )
+    chat = models.ForeignKey(Chat, on_delete=models.CASCADE, default=1)  # До якого чату належить
+    sender = models.ForeignKey(User, related_name='sender', on_delete=models.CASCADE)
+    recipients = models.ManyToManyField(User, related_name='recipients')
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
+

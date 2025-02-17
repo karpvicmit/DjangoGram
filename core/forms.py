@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
-from .models import User, Profile, Post, PostImage, PostTag, Comment, Message
+from .models import User, Profile, Post, PostImage, PostTag, Comment, Message, Chat
 from django.forms import inlineformset_factory
 
 class UserForm(UserCreationForm):
@@ -82,4 +82,21 @@ class MessageForm(forms.ModelForm):
         fields = ['content']
         widgets = {
             'content': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }
+
+class ChatForm(forms.ModelForm):
+    members = forms.ModelMultipleChoiceField(
+        queryset=User.objects.all(),
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-control'}),
+        required=True,
+        label="Members"
+    )
+
+    class Meta:
+        model = Chat
+        fields = ['name', 'avatar', 'type', 'members']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control'}),
+            'avatar': forms.FileInput(attrs={'class': 'form-control'}),
+            'type': forms.Select(attrs={'class': 'form-control'}),
         }

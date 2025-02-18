@@ -14,6 +14,8 @@ urlpatterns = [
     path('auth/', include(urls_reg)),
     path('', include('web.urls')), # Маршрутизація для веб-версії
     path('api/', include('api.urls')), # Маршрутизація для REST API
+
+    path('oauth/', include('social_django.urls', namespace='social')) # Аутентифікація через Google
 ]
 
 if settings.DEBUG:

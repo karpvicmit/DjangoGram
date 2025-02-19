@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django_extensions',
 
     'core',
     'web',
@@ -35,10 +36,11 @@ INSTALLED_APPS = [
 
 ]
 
-AUTHENTICATION_BACKENDS = (
+AUTHENTICATION_BACKENDS = [
     'social_core.backends.google.GoogleOAuth2',
     'django.contrib.auth.backends.ModelBackend',
-)
+]
+
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

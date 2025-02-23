@@ -8,7 +8,7 @@ from core.models import Profile, User, PostImage, Post, Comment, PostLike, Comme
     CommentTag
 from core.serializers import UserSerializer, LoginSerializer, ProfileSerializer, PostSerializer, CommentSerializer, \
     CommentTagSerializer, PostTagSerializer, PostLikeSerializer, CommentLikeSerializer, \
-    MessageSerializer, ChatSerializer, FollowingSerializer, FollowerSerializer
+    MessageSerializer, ChatSerializer, FollowingSerializer, FollowerSerializer, FollowSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import get_object_or_404

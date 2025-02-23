@@ -66,6 +66,11 @@ class CommentLikeSerializer(serializers.ModelSerializer):
         model = CommentLike
         fields = ['id', 'user', 'comment']
 
+class FollowSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Follow
+        fields = '__all__'
+
 class FollowingSerializer(serializers.ModelSerializer):
     user_following = serializers.StringRelatedField()
 

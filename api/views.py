@@ -1,5 +1,17 @@
-from rest_framework.views import APIView
 from django.http import JsonResponse
+from django.contrib.auth import get_user_model, authenticate
+from rest_framework import generics, status
+from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
+from rest_framework.views import APIView
+from core.models import Profile, User, PostImage, Post, Comment, PostLike, CommentLike, Follow, Chat, Message, PostTag, \
+    CommentTag
+from core.serializers import UserSerializer, LoginSerializer, ProfileSerializer, PostSerializer, CommentSerializer, \
+    CommentTagSerializer, PostTagSerializer, PostLikeSerializer, CommentLikeSerializer, \
+    MessageSerializer, ChatSerializer, FollowingSerializer, FollowerSerializer
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework.permissions import IsAuthenticated
+from django.shortcuts import get_object_or_404
 
 
 class RootAPI(APIView):
@@ -10,148 +22,344 @@ class RootAPI(APIView):
         })
 
 # 3.2.1 Реєстрація та аутентифікація
-class SignupAPI(APIView):
-    def post(self, request):
-        return JsonResponse({})  # Реєстрація користувача
+class SignupView(APIView):
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
+    permission_classes = [AllowAny]
 
-class LoginAPI(APIView):
-    def post(self, request):
-        return JsonResponse({})  # Аутентифікація користувача
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            "user": UserSerializer(user).data,
+            "refresh": str(refresh),
+            "access": str(refresh.access_token)
+        }, status=status.HTTP_201_CREATED)
 
-class LogoutAPI(APIView):
+class LoginView(APIView):
+    permission_classes = [AllowAny]
+
     def post(self, request):
-        return JsonResponse({})  # Деаутентифікація користувача
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            "refresh": str(refresh),
+            "access": str(refresh.access_token)
+        }, status=status.HTTP_200_OK)
+
+class LogoutView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            refresh_token = request.data["refresh"]
+            token = RefreshToken(refresh_token)
+            token.blacklist()
+            return Response({"detail": "You have successfully logged out."}, status=status.HTTP_205_RESET_CONTENT)
+        except Exception as e:
+            return Response({"error": "Invalid token."}, status=status.HTTP_400_BAD_REQUEST)
 
 # 3.2.2 Профіль користувача
-class UserProfileAPI(APIView):
-    def get(self, request, user_id:int):
-        return JsonResponse({})  # Отримання профілю користувача
+class ProfileView(APIView):
+    def get(self, request, user_id: int):
+        profile = get_object_or_404(Profile, user_id=user_id)
+        serializer = ProfileSerializer(profile)
+        return Response(serializer.data)
 
-    def post(self, request, user_id:int):
-        return JsonResponse({})  # Створення профілю користувача
+    def post(self, request, user_id: int):
+        data = request.data.copy()
+        data["user"] = user_id
+        serializer = ProfileSerializer(data=data)
 
-    def put(self, request, user_id:int):
-        return JsonResponse({})  # Редагування профілю користувача
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Profile created successfully."}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, user_id:int):
-        return JsonResponse({})  # Видалення профілю користувача
+    def put(self, request, user_id: int):
+        profile = get_object_or_404(Profile, user_id=user_id)
+        serializer = ProfileSerializer(profile, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Profile updated successfully."})
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, user_id: int):
+        profile = get_object_or_404(Profile, user_id=user_id)
+        profile.delete()
+        return Response({"message": "Profile deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
 # 3.2.4 Пости
-class UserPostsAPI(APIView):
-    def get(self, request, user_id:int):
-        return JsonResponse({})  # Отримання всіх постів користувача
+class PostView(APIView):
+    def get(self, request, user_id: int, post_id: int = None):
+        if post_id:
+            post = get_object_or_404(Post, id=post_id, user_id=user_id)
+            serializer = PostSerializer(post)
+            return Response(serializer.data)
 
-    def post(self, request, user_id:int):
-        return JsonResponse({})  # Створення нового поста
+        posts = Post.objects.filter(user_id=user_id).prefetch_related('post_image')
+        serializer = PostSerializer(posts, many=True)
+        return Response(serializer.data)
 
-class PostDetailAPI(APIView):
-    def put(self, request, user_id:int, post_id:int):
-        return JsonResponse({})  # Редагування поста
+    def post(self, request, user_id: int):
+        data = request.data.copy()
+        data["user"] = user_id
+        serializer = PostSerializer(data=data)
 
-    def delete(self, request, user_id:int, post_id:int):
-        return JsonResponse({})  # Видалення поста
+        if serializer.is_valid():
+            post = serializer.save()
+            images = request.FILES.getlist("images")
+            for image in images:
+                PostImage.objects.create(post=post, image_url=image)
+            return Response({"message": "Post created successfully."}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def put(self, request, user_id: int, post_id: int):
+        post = get_object_or_404(Post, id=post_id, user_id=user_id)
+        serializer = PostSerializer(post, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            post = serializer.save()
+            images = request.FILES.getlist("images")
+            if images:
+                post.post_image.all().delete()
+                for image in images:
+                    PostImage.objects.create(post=post, image_url=image)
+            return Response({"message": "Post updated successfully."})
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, user_id: int, post_id: int):
+        post = get_object_or_404(Post, id=post_id, user_id=user_id)
+        post.delete()
+        return Response({"message": "Post deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
 # 3.2.5 Коментарі
-class PostCommentsAPI(APIView):
-    def get(self, request, post_id:int):
-        return JsonResponse({})  # Отримання всіх коментарів до поста
+class CommentView(APIView):
+    def get(self, request, post_id: int):
+        comments = Comment.objects.filter(post_id=post_id)
+        serializer = CommentSerializer(comments, many=True)
+        return Response(serializer.data)
 
-    def post(self, request, post_id:int):
-        return JsonResponse({})  # Додавання коментаря до поста
+    def post(self, request, post_id: int):
+        data = request.data.copy()
+        data["post"] = post_id
+        serializer = CommentSerializer(data=data)
 
-class CommentDetailAPI(APIView):
-    def put(self, request, post_id:int, comment_id:int):
-        return JsonResponse({})  # Редагування коментаря
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Comment added successfully."}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, post_id:int, comment_id:int):
-        return JsonResponse({})  # Видалення коментаря
+    def put(self, request, post_id: int, comment_id: int):
+        comment = get_object_or_404(Comment, id=comment_id, post_id=post_id)
+        serializer = CommentSerializer(comment, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Comment updated successfully."})
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, post_id: int, comment_id: int):
+        comment = get_object_or_404(Comment, id=comment_id, post_id=post_id)
+        comment.delete()
+        return Response({"message": "Comment deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
 # 3.2.6 Теги
-class PostTagsAPI(APIView):
-    def get(self, request, user_id:int, post_id:int):
-        return JsonResponse({})  # Отримання всіх тегів до поста
+class PostTagView(APIView):
+    def get(self, request, post_id: int):
+        tags = PostTag.objects.filter(post_id=post_id)
+        serializer = PostTagSerializer(tags, many=True)
+        return Response(serializer.data)
 
-    def post(self, request, user_id:int, post_id:int):
-        return JsonResponse({})  # Додавання тега до поста
+    def post(self, request, post_id: int):
+        data = request.data.copy()
+        data["post"] = post_id
+        serializer = PostTagSerializer(data=data)
 
-class TagDetailAPI(APIView):
-    def put(self, request, user_id:int, post_id:int, tag_id:int):
-        return JsonResponse({})  # Редагування тега до поста
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Tag added successfully."}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, user_id:int, post_id:int, tag_id:int):
-        return JsonResponse({})  # Видалення тега до поста
+    def put(self, request, post_id: int, tag_id: int):
+        tag = get_object_or_404(PostTag, id=tag_id, post_id=post_id)
+        serializer = PostTagSerializer(tag, data=request.data, partial=True)
 
-class CommentTagsAPI(APIView):
-    def get(self, request, user_id:int, comment_id:int):
-        return JsonResponse({})  # Отримання всіх тегів до коментаря
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Tag updated successfully."})
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def post(self, request, user_id:int, comment_id:int):
-        return JsonResponse({})  # Додавання тега до коментаря
+    def delete(self, request, post_id: int, tag_id: int):
+        tag = get_object_or_404(PostTag, id=tag_id, post_id=post_id)
+        tag.delete()
+        return Response({"message": "Tag deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
-class CommentTagDetailAPI(APIView):
-    def put(self, request, user_id:int, comment_id:int, tag_id:int):
-        return JsonResponse({})  # Редагування тега до коментаря
 
-    def delete(self, request, user_id:int, comment_id:int, tag_id:int):
-        return JsonResponse({})  # Видалення тега до коментаря
+class CommentTagView(APIView):
+    def get(self, request, comment_id: int):
+        tags = CommentTag.objects.filter(comment_id=comment_id)
+        serializer = CommentTagSerializer(tags, many=True)
+        return Response(serializer.data)
 
-# 3.2.7 Лайки (Діслайки)
-class PostLikeAPI(APIView):
-    def get(self, request, user_id:int, post_id:int, value:int):
-        value = bool(value)
-        return JsonResponse({})  # Отримання всіх лайків (діслайків) до поста
+    def post(self, request, comment_id: int):
+        data = request.data.copy()
+        data["comment"] = comment_id
+        serializer = CommentTagSerializer(data=data)
 
-    def post(self, request, user_id:int, post_id:int, value:int):
-        value = bool(value)
-        return JsonResponse({})  # Додавання лайка (діслайка) до поста
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Tag added successfully."}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, user_id:int, post_id:int):
-        return JsonResponse({})  # Видалення лайка (діслайка) до поста
+    def put(self, request, comment_id: int, tag_id: int):
+        tag = get_object_or_404(CommentTag, id=tag_id, comment_id=comment_id)
+        serializer = CommentTagSerializer(tag, data=request.data, partial=True)
 
-class CommentLikeAPI(APIView):
-    def get(self, request, user_id:int, comment_id:int, value:int):
-        value = bool(value)
-        return JsonResponse({})  # Отримання всіх лайків (діслайків) до коментаря
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Tag updated successfully."})
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def post(self, request, user_id:int, comment_id:int, value:int):
-        value = bool(value)
-        return JsonResponse({})  # Додавання лайка (діслайка) до коментаря
+    def delete(self, request, comment_id: int, tag_id: int):
+        tag = get_object_or_404(CommentTag, id=tag_id, comment_id=comment_id)
+        tag.delete()
+        return Response({"message": "Tag deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
-    def delete(self, request, user_id:int, comment_id:int):
-        return JsonResponse({})  # Видалення лайка (діслайка) до коментаря
+# 3.2.7 Лайки
+class PostLikeView(APIView):
+    def get(self, request,post_id: int):
+        likes = PostLike.objects.filter(post_id=post_id)
+        serializer = PostLikeSerializer(likes, many=True)
+        return Response(serializer.data)
+
+    def post(self, request, user_id: int, post_id: int):
+        data = {"user": user_id, "post": post_id}
+        serializer = PostLikeSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Like added successfully."}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, user_id: int, post_id: int):
+        like = get_object_or_404(PostLike, user_id=user_id, post_id=post_id)
+        like.delete()
+        return Response({"message": "Like removed successfully."}, status=status.HTTP_204_NO_CONTENT)
+
+
+class CommentLikeView(APIView):
+    def get(self, request, comment_id: int):
+        likes = CommentLike.objects.filter(comment_id=comment_id)
+        serializer = CommentLikeSerializer(likes, many=True)
+        return Response(serializer.data)
+
+    def post(self, request, user_id: int, comment_id: int):
+        data = {"user": user_id, "comment": comment_id}
+        serializer = CommentLikeSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Like added successfully."}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, user_id: int, comment_id: int):
+        like = get_object_or_404(CommentLike, user_id=user_id, comment_id=comment_id)
+        like.delete()
+        return Response({"message": "Like removed successfully."}, status=status.HTTP_204_NO_CONTENT)
 
 # 3.2.8 Підписка
-class UserFollowingAPI(APIView):
-    def post(self, request, user_id:int, following_id:int):
-        return JsonResponse({})  # Створення підписки
+class FollowView(APIView):
+    def post(self, request, user_id: int, following_id: int):
+        data = {"user_follower": user_id, "user_following": following_id}
+        serializer = FollowSerializer(data=data)
 
-    def delete(self, request, user_id:int, following_id:int):
-        return JsonResponse({})  # Видалення підписки
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Follow added successfully."}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-class FollowingsAPI(APIView):
-    def get(self, request, user_id:int):
-        return JsonResponse({})  # Отримання всіх підписок користувача
+    def delete(self, request, user_id: int, following_id: int):
+        follow = get_object_or_404(Follow, user_follower=user_id, user_following=following_id)
+        follow.delete()
+        return Response({"message": "Follow removed successfully."}, status=status.HTTP_204_NO_CONTENT)
 
-class FollowersAPI(APIView):
-    def get(self, request, user_id:int):
-        return JsonResponse({})  # Отримання всіх підписників користувача
+class FollowingsView(APIView):
+    def get(self, request, user_id: int):
+        follows = Follow.objects.filter(user_follower=user_id).select_related("user_following")
+        serializer = FollowingSerializer(follows, many=True)
+        return Response(serializer.data)
 
-# 3.2.9 Повідомлення
-class InboxMessagesAPI(APIView):
-    def get(self, request, user_id:int):
-        return JsonResponse({})  # Отримання вхідних повідомлень користувача
+class FollowersView(APIView):
+    def get(self, request, user_id: int):
+        follows = Follow.objects.filter(user_following=user_id).select_related("user_follower")
+        serializer = FollowerSerializer(follows, many=True)
+        return Response(serializer.data)
 
-class SentMessagesAPI(APIView):
-    def get(self, request, user_id:int):
-        return JsonResponse({})  # Отримання надісланих повідомлень користувача
+# 3.1.9 Чати
+class ChatView(APIView):
+    def get(self, request, user_id: int):
+        chats = Chat.objects.filter(members__id=user_id)
+        serializer = ChatSerializer(chats, many=True)
+        return Response(serializer.data)
 
-class MessageAPI(APIView):
-    def post(self, request, user_id:int):
-        return JsonResponse({})  # Створення повідомлення користувача
+    def post(self, request, user_id: int):
+        data = request.data.copy()
+        data["members"] = [user_id] + data.get("members", [])
+        serializer = ChatSerializer(data=data)
 
-class MessageDetailAPI(APIView):
-    def put(self, request, user_id:int, message_id:int):
-        return JsonResponse({})  # Редагування повідомлення користувача
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Chat created successfully."}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, user_id:int, message_id:int):
-        return JsonResponse({})  # Видалення повідомлення користувача
+    def put(self, request, chat_id: int):
+        chat = get_object_or_404(Chat, id=chat_id)
+        serializer = ChatSerializer(chat, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Chat updated successfully."})
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, chat_id: int):
+        chat = get_object_or_404(Chat, id=chat_id)
+        chat.delete()
+        return Response({"message": "Chat deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
+
+# 3.2.10 Повідомлення
+class MessageView(APIView):
+    def get(self, request, user_id: int, chat_id: int):
+        messages = Message.objects.filter(chat_id=chat_id, sender_id=user_id)
+        serializer = MessageSerializer(messages, many=True)
+        return Response(serializer.data)
+
+    def post(self, request, user_id: int, chat_id: int):
+        data = request.data.copy()
+        data["sender"] = user_id
+        data["chat"] = chat_id
+        serializer = MessageSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Message sent successfully."}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def put(self, request, message_id: int):
+        message = get_object_or_404(Message, id=message_id)
+        serializer = MessageSerializer(message, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Message updated successfully."})
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, message_id: int):
+        message = get_object_or_404(Message, id=message_id)
+        message.delete()
+        return Response({"message": "Message deleted successfully."}, status=status.HTTP_204_NO_CONTENT)

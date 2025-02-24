@@ -1,12 +1,11 @@
 from django.http import JsonResponse
-from django.contrib.auth import get_user_model, authenticate
-from rest_framework import generics, status
+from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 from core.models import Profile, User, PostImage, Post, Comment, PostLike, CommentLike, Follow, Chat, Message, PostTag, \
     CommentTag
-from core.serializers import UserSerializer, LoginSerializer, ProfileSerializer, PostSerializer, CommentSerializer, \
+from api.serializers import UserSerializer, LoginSerializer, ProfileSerializer, PostSerializer, CommentSerializer, \
     CommentTagSerializer, PostTagSerializer, PostLikeSerializer, CommentLikeSerializer, \
     MessageSerializer, ChatSerializer, FollowingSerializer, FollowerSerializer, FollowSerializer
 from rest_framework_simplejwt.tokens import RefreshToken

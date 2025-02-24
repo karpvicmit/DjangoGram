@@ -1,11 +1,9 @@
-import json
-
 from django.views import View
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
 from django.contrib.auth.mixins import LoginRequiredMixin
-from core.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, PostImageFormSet, PostImageForm, \
+from web.forms import UserForm, UserProfileForm, PostForm, PostTagFormSet, PostImageFormSet, PostImageForm, \
     PostTagForm, CommentForm, MessageForm, ChatForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages

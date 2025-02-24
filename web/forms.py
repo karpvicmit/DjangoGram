@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
-from .models import User, Profile, Post, PostImage, PostTag, Comment, Message, Chat
+from core.models import User, Profile, Post, PostImage, PostTag, Comment, Message, Chat
 from django.forms import inlineformset_factory
 
 class UserForm(UserCreationForm):

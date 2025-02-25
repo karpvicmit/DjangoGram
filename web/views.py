@@ -383,10 +383,10 @@ class FollowersView(View):
         return render(request, 'follow/user_list.html', context)
 
 # 3.1.9 Чати
-class ChatListView(LoginRequiredMixin, View):
+class ChatsView(LoginRequiredMixin, View):
     def get(self, request):
         chats = Chat.objects.filter(members=request.user)
-        return render(request, 'chat/chat_list.html', {'chats': chats})
+        return render(request, 'chat/chats.html', {'chats': chats})
 
 class CreateChatView(LoginRequiredMixin, View):
     def get(self, request):
@@ -401,7 +401,7 @@ class CreateChatView(LoginRequiredMixin, View):
             form.save()
             chat.members.set(members | User.objects.filter(id=request.user.id))
 
-            return redirect('chat_list')
+            return redirect('chats')
         return render(request, 'chat/chat_form.html', {'form': form})
 
 class ChatDetailView(LoginRequiredMixin, View):
@@ -422,7 +422,7 @@ class EditChatView(LoginRequiredMixin, View):
         form = ChatForm(request.POST, request.FILES, instance=chat)
         if form.is_valid():
             form.save()
-            return redirect('chat_list')
+            return redirect('chats')
         return render(request, 'chat/chat_form.html', {'form': form, 'chat': chat})
 
 class DeleteChatView(LoginRequiredMixin, View):
@@ -433,7 +433,7 @@ class DeleteChatView(LoginRequiredMixin, View):
     def post(self, request, chat_id):
         chat = get_object_or_404(Chat, id=chat_id, members=request.user)
         chat.delete()
-        return redirect('chat_list')
+        return redirect('chats')
 
 # 3.1.10 Повідомлення
 class CreateMessageView(LoginRequiredMixin, View):

@@ -13,9 +13,9 @@
 
         <span class="badge bg-secondary">{{ chat.members.count }} members</span>
 
-        <a href="{% url 'chat_edit' chat.id %}" class="btn btn-warning">Edit</a>
+        <a href="{% url 'edit_chat' chat.id %}" class="btn btn-warning">Edit</a>
 
-        <form action="{% url 'chat_delete' chat.id %}" method="POST" class="d-inline">
+        <form action="{% url 'delete_chat' chat.id %}" method="POST" class="d-inline">
             {% csrf_token %}
             <button type="submit" class="btn btn-danger btn-sm">Delete</button>
         </form>

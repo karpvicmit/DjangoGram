@@ -12,7 +12,7 @@
 <body>
     <div class="container">
         <h2>Chats ({{ chats.count }})</h2>
-        <a href="{% url 'chat_create' %}" class="btn btn-primary mb-3">Create new Chat</a>
+        <a href="{% url 'create_chat' %}" class="btn btn-primary mb-3">Create new Chat</a>
 
         <ul class="list-group">
             {% for chat in chats %}

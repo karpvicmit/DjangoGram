@@ -280,7 +280,7 @@ class TestPostView:
         return Post.objects.create(user=user, content="Test post content")
 
     def test_get_request_creates_empty_forms(self, client_logged_in, create_post_url):
-        response = client_logged_in.get(create_post_url)
+        response = client_logged_in.get(reverse('create_post'))
         assert response.status_code == 200
         assert isinstance(response.context['post_form'], PostForm)
         assert isinstance(response.context['post_image_formset'], PostImageFormSet)
@@ -440,9 +440,12 @@ class TestCommentView:
     def post(self, user):
         return Post.objects.create(user=user, content="Test post content")
 
-    def test_comment_feed_view(self, client, user, post):
-        comment = Comment.objects.create(post=post, user=user, content="First comment")
-        Comment.objects.create(post=post, user=user, content="Second comment")
+    @pytest.fixture
+    def comment(self, user, post):
+        return Comment.objects.create(user=user, post=post, content="Test comment")
+
+    def test_comment_feed_view(self, client, user, post, comment):
+        Comment.objects.create(post=post, user=user, content="Another comment")
         CommentLike.objects.create(user=user, comment=comment)
         url = reverse('comments', kwargs={'post_id': post.id})
         client.force_login(user)
@@ -451,8 +454,8 @@ class TestCommentView:
         assert response.status_code == 200
         assert 'comments' in response.context
         assert len(comments) == 2
-        assert comments[0].content == "Second comment"
-        assert comments[1].content == "First comment"
+        assert comments[0].content == "Another comment"
+        assert comments[1].content == "Test comment"
         assert comments[1].likes_count == 1
         assert comments[0].likes_count == 0
         assert comments[1].user_like is True
@@ -473,8 +476,7 @@ class TestCommentView:
         assert response.status_code == 200
         assert Comment.objects.filter(post=post, user=user, content='New comment').exists()
 
-    def test_edit_comment_get(self, client, user, post):
-        comment = Comment.objects.create(post=post, user=user, content="Original comment")
+    def test_edit_comment_get(self, client, user, post, comment):
         url = reverse('edit_comment', kwargs={'post_id': post.id, 'comment_id': comment.id})
         client.force_login(user)
         response = client.get(url)
@@ -482,8 +484,7 @@ class TestCommentView:
         assert 'comment_form' in response.context
         assert response.context['post_id'] == post.id
 
-    def test_edit_comment_post(self, client, user, post):
-        comment = Comment.objects.create(post=post, user=user, content="Original comment")
+    def test_edit_comment_post(self, client, user, post, comment):
         url = reverse('edit_comment', kwargs={'post_id': post.id, 'comment_id': comment.id})
         client.force_login(user)
         response = client.post(url, data={'content': 'Updated comment'})
@@ -491,9 +492,7 @@ class TestCommentView:
         comment.refresh_from_db()
         assert comment.content == "Updated comment"
 
-    def test_delete_comment_get(self, client, user, post):
-        post = Post.objects.create(user=user, content="Test post content")
-        comment = Comment.objects.create(post=post, user=user, content="Comment to delete")
+    def test_delete_comment_get(self, client, user, post, comment):
         url = reverse('delete_comment', kwargs={'post_id': post.id, 'comment_id': comment.id})
         client.force_login(user)
         response = client.get(url)
@@ -501,11 +500,298 @@ class TestCommentView:
         assert response.context['post_id'] == post.id
         assert response.context['comment_id'] == comment.id
 
-    def test_delete_comment_post(self, client, user, post):
-        post = Post.objects.create(user=user, content="Test post content")
-        comment = Comment.objects.create(post=post, user=user, content="Comment to delete")
+    def test_delete_comment_post(self, client, user, post, comment):
         url = reverse('delete_comment', kwargs={'post_id': post.id, 'comment_id': comment.id})
         client.force_login(user)
         response = client.post(url)
         assert response.status_code == 302
         assert not Comment.objects.filter(id=comment.id).exists()
+
+@pytest.mark.django_db
+class TestLikeView:
+    """
+    Tests for CreateLikePostView, DeleteLikePostView, CreateLikeCommentView, DeleteLikeCommentView
+    """
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username='testuser', password='password')
+
+    @pytest.fixture
+    def temp_post(self, user):
+        return Post.objects.create(user=user, content="Test post content")
+
+    @pytest.fixture
+    def temp_comment(self, user, temp_post):
+        return Comment.objects.create(user=user, post=temp_post, content="Test comment")
+
+    def test_create_like_post(self, client, user, temp_post):
+        url = reverse('create_like_post', kwargs={'post_id': temp_post.id})
+        client.force_login(user)
+        response = client.post(url)
+        assert response.status_code == 200
+        assert response.json()['likes_count'] == 1
+        assert PostLike.objects.filter(user=user, post=temp_post).exists()
+
+    def test_delete_like_post(self, client, user, temp_post):
+        like = PostLike.objects.create(user=user, post=temp_post)
+        url = reverse('delete_like_post', kwargs={'post_id': temp_post.id})
+        client.force_login(user)
+        response = client.post(url)
+        assert response.status_code == 200
+        assert response.json()['likes_count'] == 0
+        assert not PostLike.objects.filter(id=like.id).exists()
+
+    def test_create_like_comment(self, client, user, temp_post, temp_comment):
+        url = reverse('create_like_comment', kwargs={'comment_id': temp_comment.id})
+        client.force_login(user)
+        response = client.post(url)
+        assert response.status_code == 200
+        assert response.json()['likes_count'] == 1
+        assert CommentLike.objects.filter(user=user, comment=temp_comment).exists()
+
+    def test_delete_like_comment(self, client, user, temp_post, temp_comment):
+        like = CommentLike.objects.create(user=user, comment=temp_comment)
+        url = reverse('delete_like_comment', kwargs={'comment_id': temp_comment.id})
+        client.force_login(user)
+        response = client.post(url)
+        assert response.status_code == 200
+        assert response.json()['likes_count'] == 0
+        assert not CommentLike.objects.filter(id=like.id).exists()
+
+@pytest.mark.django_db
+class TestFollowView:
+    """
+    Tests for CreateFollowingView, DeleteFollowingView, FollowingsView, FollowersView
+    """
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username="testuser", password="password123")
+
+    @pytest.fixture
+    def another_user(self):
+        return User.objects.create_user(username="another_user", password="password")
+
+    def test_create_following(self, client, user, another_user):
+        url = reverse('create_following', kwargs={'following_id': another_user.id})
+        client.force_login(user)
+        response = client.post(url)
+        assert response.status_code == 200
+        assert response.json()['message'] == 'Subscription completed!'
+        assert Follow.objects.filter(user_follower=user, user_following=another_user).exists()
+
+    def test_create_following_self(self, client, user):
+        url = reverse('create_following', kwargs={'following_id': user.id})
+        client.force_login(user)
+        response = client.post(url)
+        assert response.status_code == 400
+        assert response.json()['error'] == "You can't subscribe to yourself."
+        assert not Follow.objects.filter(user_follower=user, user_following=user).exists()
+
+    def test_create_following_already_exists(self, client, user, another_user):
+        Follow.objects.create(user_follower=user, user_following=another_user)
+        url = reverse('create_following', kwargs={'following_id': another_user.id})
+        client.force_login(user)
+        response = client.post(url)
+        assert response.status_code == 200
+        assert response.json()['message'] == 'You are already subscribed.'
+        assert Follow.objects.filter(user_follower=user, user_following=another_user).count() == 1
+
+    def test_delete_following(self, client, user, another_user):
+        Follow.objects.create(user_follower=user, user_following=another_user)
+        url = reverse('delete_following', kwargs={'following_id': another_user.id})
+        client.force_login(user)
+        response = client.post(url)
+        assert response.status_code == 200
+        assert response.json()['message'] == 'Subscription removed.'
+        assert not Follow.objects.filter(user_follower=user, user_following=another_user).exists()
+
+    def test_delete_following_not_exists(self, client, user, another_user):
+        url = reverse('delete_following', kwargs={'following_id': another_user.id})
+        client.force_login(user)
+        response = client.post(url)
+        assert response.status_code == 400
+        assert response.json()['error'] == 'You are not subscribed to this user.'
+        assert not Follow.objects.filter(user_follower=user, user_following=another_user).exists()
+
+    def test_followings_view(self, client, user, another_user):
+        Follow.objects.create(user_follower=user, user_following=another_user)
+        url = reverse('followings')
+        client.force_login(user)
+        response = client.get(url)
+        assert response.status_code == 200
+        assert another_user in response.context['users']
+
+    def test_followers_view(self, client, user, another_user):
+        Follow.objects.create(user_follower=another_user, user_following=user)
+        url = reverse('followers')
+        client.force_login(user)
+        response = client.get(url)
+        assert response.status_code == 200
+        assert another_user in response.context['users']
+
+@pytest.mark.django_db
+class TestChatView:
+    """
+    Tests for ChatsView, CreateChatView, ChatDetailView, EditChatView, DeleteChatView
+    """
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username="testuser", password="password123")
+
+    @pytest.fixture
+    def another_user(self):
+        return User.objects.create_user(username="another_user", password="password")
+
+    def test_chats_view(self, client, user):
+        chat = Chat.objects.create(name="Test Chat")
+        chat.members.add(user)
+        client.force_login(user)
+        url = reverse('chats')
+        response = client.get(url)
+        assert response.status_code == 200
+        assert chat in response.context['chats']
+
+    def test_create_chat_view_get(self, client, user):
+        client.force_login(user)
+        url = reverse('create_chat')
+        response = client.get(url)
+        assert response.status_code == 200
+        assert 'form' in response.context
+
+    def test_create_chat_view_post(self, client, user):
+        client.force_login(user)
+        url = reverse('create_chat')
+        response = client.post(url, {'name': 'New Chat', 'type': '1', 'members': [user.id]})
+        assert response.status_code == 302
+        assert Chat.objects.filter(name='New Chat').exists()
+
+    def test_chat_detail_view(self, client, user):
+        chat = Chat.objects.create(name="Test Chat")
+        chat.members.add(user)
+        message = Message.objects.create(chat=chat, sender=user, content="Hello!")
+        client.force_login(user)
+        url = reverse('chat_detail', kwargs={'chat_id': chat.id})
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.context['chat'] == chat
+        assert message in response.context['messages']
+
+    def test_chat_detail_view_unauthorized_access(self, client, user, another_user):
+        """Test access to a chat the user is not a member of"""
+        chat = Chat.objects.create(name="Secret Chat")
+        chat.members.add(another_user)
+        client.force_login(user)
+        url = reverse('chat_detail', kwargs={'chat_id': chat.id})
+        response = client.get(url)
+        assert response.status_code == 404
+
+    def test_edit_chat_view_get(self, client, user):
+        chat = Chat.objects.create(name="Test Chat")
+        chat.members.add(user)
+        client.force_login(user)
+        url = reverse('edit_chat', kwargs={'chat_id': chat.id})
+        response = client.get(url)
+        assert response.status_code == 200
+        assert 'form' in response.context
+
+    def test_edit_chat_view_post(self, client, user):
+        chat = Chat.objects.create(name="Test Chat")
+        chat.members.add(user)
+        client.force_login(user)
+        url = reverse('edit_chat', kwargs={'chat_id': chat.id})
+        response = client.post(url, {'name': 'Updated Chat', 'type': '1', 'members': [user.id]})
+        chat.refresh_from_db()
+        assert response.status_code == 302
+        assert chat.name == 'Updated Chat'
+
+    def test_delete_chat_view_get(self, client, user):
+        chat = Chat.objects.create(name="Test Chat")
+        chat.members.add(user)
+        client.force_login(user)
+        url = reverse('delete_chat', kwargs={'chat_id': chat.id})
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.context['chat'] == chat
+
+    def test_delete_chat_view_post(self, client, user):
+        chat = Chat.objects.create(name="Test Chat")
+        chat.members.add(user)
+        client.force_login(user)
+        url = reverse('delete_chat', kwargs={'chat_id': chat.id})
+        response = client.post(url)
+        assert response.status_code == 302
+        assert not Chat.objects.filter(id=chat.id).exists()
+
+@pytest.mark.django_db
+class TestMessageView:
+    """
+    Tests for MessagesView, CreateMessageView, EditMessageView, DeleteMessageView
+    """
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username="testuser", password="password")
+
+    @pytest.fixture
+    def another_user(self):
+        return User.objects.create_user(username="another_user", password="password")
+
+    @pytest.fixture
+    def chat(self, user, another_user):
+        chat = Chat.objects.create(name="Test Chat")
+        chat.members.add(user, another_user)
+        return chat
+
+    @pytest.fixture
+    def message(self, user, chat):
+        return Message.objects.create(chat=chat, sender=user, content="Hello!")
+
+    def test_create_message_view(self, client, user, chat):
+        client.force_login(user)
+        url = reverse("create_message", kwargs={"chat_id": chat.id})
+        data = {"content": "New message!"}
+        response = client.post(url, data)
+        assert response.status_code == 302
+        assert Message.objects.filter(chat=chat, sender=user, content="New message!").exists()
+
+    def test_create_message_view_invalid_form(self, client, user, chat):
+        client.force_login(user)
+        url = reverse("create_message", kwargs={"chat_id": chat.id})
+        data = {"content": ""}
+        response = client.post(url, data)
+        assert response.status_code == 200
+        assert "form" in response.context
+        assert not Message.objects.filter(chat=chat, sender=user).exists()
+
+    def test_edit_message_view(self, client, user, message):
+        client.force_login(user)
+        url = reverse("edit_message", kwargs={"message_id": message.id})
+        data = {"content": "Edited message!"}
+        response = client.post(url, data)
+        assert response.status_code == 302
+        message.refresh_from_db()
+        assert message.content == "Edited message!"
+
+    def test_edit_message_view_invalid_user(self, client, another_user, message):
+        """Check that you can't edit other people's messages"""
+        client.force_login(another_user)
+        url = reverse("edit_message", kwargs={"message_id": message.id})
+        data = {"content": "Edited by another user"}
+        response = client.post(url, data)
+        assert response.status_code == 404  # because it's a message of someone else
+
+    def test_delete_message_view(self, client, user, message):
+        client.force_login(user)
+        url = reverse("delete_message", kwargs={"message_id": message.id})
+        response = client.post(url)
+        assert response.status_code == 302
+        assert not Message.objects.filter(id=message.id).exists()
+
+    def test_delete_message_view_invalid_user(self, client, another_user, message):
+        """Checking that it is impossible to delete a message of someone else"""
+        client.force_login(another_user)
+        url = reverse("delete_message", kwargs={"message_id": message.id})
+        response = client.post(url)
+        assert response.status_code == 404  # because it's a message of someone else
+        assert Message.objects.filter(id=message.id).exists()  # The message was not deleted

@@ -11,7 +11,7 @@ from web.views import (
     CreateLikePostView, DeleteLikePostView,
     CreateLikeCommentView, DeleteLikeCommentView,
     CreateFollowingView, DeleteFollowingView, FollowingsView, FollowersView,
-    ChatListView, ChatDetailView, CreateChatView, EditChatView, DeleteChatView,
+    ChatsView, ChatDetailView, CreateChatView, EditChatView, DeleteChatView,
     CreateMessageView, EditMessageView, DeleteMessageView
 )
 
@@ -42,15 +42,7 @@ urlpatterns = [
     path('posts/<int:post_id>/comments/<int:comment_id>/delete/',DeleteCommentView.as_view(), name='delete_comment'),
 
     # 3.1.6 Теги
-    # path('posts/<int:post_id>/tags/create/', TagPostView.as_view(), name='create_tag_post'),
-    # path('posts/<int:post_id>/tags/<int:tag_id>/edit/', EditTagPostView.as_view(), name='edit_tag_post'),
-    # path('posts/<int:post_id>/tags/<int:tag_id>/delete/', EditTagPostView.as_view(), name='delete_tag_post'),
-    #
     path('posts/tag/create/', CreatePostTagForm.as_view(), name='create_post_tag_form'),
-    #
-    # path('comments/<int:comment_id>/tags/create/', TagCommentView.as_view(), name='create_tag_comment'),
-    # path('comments/<int:comment_id>/tags/<int:tag_id>/edit/', EditTagCommentView.as_view(), name='edit_tag_comment'),
-    # path('comments/<int:comment_id>/tags/<int:tag_id>/delete/', EditTagCommentView.as_view(), name='delete_tag_comment'),
 
     # 3.1.7 Лайки
     path('posts/<int:post_id>/like/create/', CreateLikePostView.as_view(), name='create_like_post'),
@@ -61,15 +53,15 @@ urlpatterns = [
     # 3.1.8 Підписка
     path('followings/<int:following_id>/create/', CreateFollowingView.as_view(), name='create_following'),
     path('followings/<int:following_id>/delete/', DeleteFollowingView.as_view(), name='delete_following'),
-    path('followings/', FollowingsView.as_view(), name='view_followings'),
-    path('followers/', FollowersView.as_view(), name='view_followers'),
+    path('followings/', FollowingsView.as_view(), name='followings'),
+    path('followers/', FollowersView.as_view(), name='followers'),
 
     # 3.1.9 Чати
-    path('chats/', ChatListView.as_view(), name='chat_list'),
-    path('chats/create/', CreateChatView.as_view(), name='chat_create'),
+    path('chats/', ChatsView.as_view(), name='chats'),
+    path('chats/create/', CreateChatView.as_view(), name='create_chat'),
     path('chats/<int:chat_id>/', ChatDetailView.as_view(), name='chat_detail'),
-    path('chats/<int:chat_id>/edit/', EditChatView.as_view(), name='chat_edit'),
-    path('chats/<int:chat_id>/delete/', DeleteChatView.as_view(), name='chat_delete'),
+    path('chats/<int:chat_id>/edit/', EditChatView.as_view(), name='edit_chat'),
+    path('chats/<int:chat_id>/delete/', DeleteChatView.as_view(), name='delete_chat'),
 
     # 3.1.10 Повідомлення
     path('chats/<int:chat_id>/message/create/', CreateMessageView.as_view(), name='create_message'),

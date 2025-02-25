@@ -30,6 +30,7 @@ class SignupView(View, RenderFormMixin):
         form = UserForm(request.POST, request.FILES)
         if form.is_valid():
             user = form.save()
+            user.backend = 'django.contrib.auth.backends.ModelBackend'
             login(request, user)
             return redirect('feed')
         else:

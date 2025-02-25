@@ -115,6 +115,8 @@ class UserProfileView(View):
 # 3.1.3 Стрічка
 class FeedView(View):
     def get(self, request):
+        if not request.user.is_authenticated:
+            return redirect("login")
         user_liked = PostLike.objects.filter(post=OuterRef('pk'), user=request.user)
         followings = request.user.following.all().values_list('user_following_id', flat=True)
         posts = (Post.objects
@@ -128,7 +130,7 @@ class FeedView(View):
                     )
                  )
 
-        return render(request, '../templates/feed.html', {'posts': posts})
+        return render(request, 'feed.html', {'posts': posts})
 
 # 3.1.4 Пости
 

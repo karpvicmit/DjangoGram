@@ -74,12 +74,12 @@ class ProfileView(View):
 
 class EditProfileView(View):
     def get(self, request):
-        user_profile, created = Profile.objects.get_or_create(user=request.user)
+        user_profile = Profile.objects.get(user=request.user)
         form = UserProfileForm(instance=user_profile)
         return render(request, 'profile/edit_profile.html', {'form': form})
 
     def post(self, request):
-        user_profile, created = Profile.objects.get_or_create(user=request.user)
+        user_profile = Profile.objects.get(user=request.user)
         form = UserProfileForm(request.POST, request.FILES, instance=user_profile)
         if form.is_valid():
             form.save()

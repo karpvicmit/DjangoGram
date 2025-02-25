@@ -136,6 +136,8 @@ class FeedView(View):
 
 class CreatePostView(View):
     def get(self, request):
+        if not request.user.is_authenticated:
+            return redirect("login")
         post_form = PostForm()
         post_image_formset = PostImageFormSet()
         post_tag_formset = PostTagFormSet()
@@ -168,7 +170,16 @@ class CreatePostView(View):
                     post_tag.user = request.user
                     post_tag.save()
 
-        return redirect('feed')
+            return redirect('feed')
+
+        context = {
+            'post_form': post_form,
+            'post_image_formset': post_image_formset,
+            'post_tag_formset': post_tag_formset
+        }
+
+        return render(request, 'post/create_post.html', context)
+
 
 class CreatePostImageForm(View):
     def get(self, request):
@@ -207,7 +218,14 @@ class EditPostView(View):
             post_image_formset.save()
             post_tag_formset.save()
 
-        return redirect('post_detail', post_id=post.id)
+            return redirect('post_detail', post_id=post.id)
+
+        context = {
+            'post_form': post_form,
+            'post_image_formset': post_image_formset,
+            'post_tag_formset': post_tag_formset
+        }
+        return render(request, 'post/edit_post.html', context)
 
 class DeletePostView(View):
     def get(self, request, post_id:int):

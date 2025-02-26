@@ -23,11 +23,10 @@ class RootAPI(APIView):
 # 3.2.1 Реєстрація та аутентифікація
 class SignupView(APIView):
     queryset = User.objects.all()
-    serializer_class = UserSerializer
     permission_classes = [AllowAny]
 
     def post(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
+        serializer = UserSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         refresh = RefreshToken.for_user(user)
@@ -54,6 +53,10 @@ class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        if not request.user.is_authenticated:
+            return Response({"detail": "Authentication credentials were not provided."},
+                            status=status.HTTP_401_UNAUTHORIZED)
+
         try:
             refresh_token = request.data["refresh"]
             token = RefreshToken(refresh_token)
@@ -61,6 +64,7 @@ class LogoutView(APIView):
             return Response({"detail": "You have successfully logged out."}, status=status.HTTP_205_RESET_CONTENT)
         except Exception as e:
             return Response({"error": "Invalid token."}, status=status.HTTP_400_BAD_REQUEST)
+
 
 # 3.2.2 Профіль користувача
 class ProfileView(APIView):

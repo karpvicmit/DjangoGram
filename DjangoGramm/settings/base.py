@@ -2,6 +2,8 @@ from pathlib import Path
 import environ
 import os
 
+from datetime import timedelta
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 env = environ.Env()
@@ -29,12 +31,32 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django_extensions',
 
+    'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',
+
     'core',
     'web',
     'api',
     'social_django'
 
 ]
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
+}
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=5),  # настройка для доступа
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),  # настройка для refresh токенов
+    'ROTATE_REFRESH_TOKENS': False,  # чтобы не ротировать refresh токены
+    'BLACKLIST_AFTER_ROTATION': True,  # для блокировки refresh токенов после использования
+}
+
 
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',

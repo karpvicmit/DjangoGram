@@ -20,7 +20,7 @@ urlpatterns = [
         path('logout/', LogoutView.as_view(), name='logout'),
 
         # 3.2.2 Профіль користувача
-        path('users/<int:user_id>/profile/', ProfileView.as_view(), name='user_profile'),
+        path('users/<int:user_id>/profile/', ProfileView.as_view(), name='profile'),
 
         # 3.2.4 Пости
         path('users/<int:user_id>/posts/', PostView.as_view(), name='posts'),

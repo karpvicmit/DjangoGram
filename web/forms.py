@@ -25,7 +25,7 @@ class UserForm(UserCreationForm):
             if commit:
                 user.save()
 
-                # Проверка существования профиля
+                # Checking the existence of a profile
                 profile, created = Profile.objects.get_or_create(
                     user=user,
                     defaults={
@@ -107,3 +107,13 @@ class ChatForm(forms.ModelForm):
             'avatar': forms.FileInput(attrs={'class': 'form-control'}),
             'type': forms.Select(attrs={'class': 'form-control'}),
         }
+
+    def save(self, commit=True):
+        chat = super().save(commit=False)
+        chat.avatar = self.cleaned_data['avatar']
+        chat.type = self.cleaned_data['type']
+        if commit:
+            chat.save()
+            chat.name = f"Chat #{chat.id}" if self.cleaned_data['name'] == "" else self.cleaned_data['name']
+            chat.members.set(self.cleaned_data['members'])
+        return chat

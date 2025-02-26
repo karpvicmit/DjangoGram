@@ -7,7 +7,7 @@ class User(AbstractUser):
 class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
     full_name = models.CharField(max_length=100)
-    bio = models.TextField(blank=True, null=True)
+    bio = models.TextField(blank=True, null=True, max_length=1000)
     avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
 
 class Post(models.Model):
@@ -26,7 +26,7 @@ class PostLike(models.Model):
 class Comment(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    content = models.TextField()
+    content = models.TextField(max_length=500)
     created_at = models.DateTimeField(auto_now_add=True)
 
 class CommentLike(models.Model):
@@ -56,8 +56,8 @@ class Chat(models.Model):
         default=Type.PERSONAL,
     )
     members = models.ManyToManyField(User)
-    name = models.CharField(max_length=255, blank=True, null=True)
-    avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
+    name = models.CharField(max_length=30, blank=True)
+    avatar = models.ImageField(upload_to='avatars/', blank=True, default='/static/images/avatar_default.png')
 
 
 class Message(models.Model):
@@ -74,6 +74,6 @@ class Message(models.Model):
     chat = models.ForeignKey(Chat, on_delete=models.CASCADE, default=1)  # До якого чату належить
     sender = models.ForeignKey(User, related_name='sender', on_delete=models.CASCADE)
     recipients = models.ManyToManyField(User, related_name='recipients')
-    content = models.TextField()
+    content = models.TextField(max_length=1000)
     created_at = models.DateTimeField(auto_now_add=True)
 

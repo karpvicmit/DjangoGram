@@ -260,12 +260,17 @@ class CommentTagDetailView(APIView):
 
 # 3.2.7 Лайки
 class PostLikeView(APIView):
-    def get(self, request,post_id: int):
+    def get(self, request, post_id: int):
         likes = PostLike.objects.filter(post_id=post_id)
         serializer = PostLikeSerializer(likes, many=True)
         return Response(serializer.data)
 
-    def post(self, request, user_id: int, post_id: int):
+    def post(self, request, post_id: int):
+        user_id = request.user.id
+
+        if PostLike.objects.filter(user_id=user_id, post_id=post_id).exists():
+            return Response({"error": "Like already exists."}, status=status.HTTP_400_BAD_REQUEST)
+
         data = {"user": user_id, "post": post_id}
         serializer = PostLikeSerializer(data=data)
 
@@ -274,11 +279,11 @@ class PostLikeView(APIView):
             return Response({"message": "Like added successfully."}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, user_id: int, post_id: int):
+    def delete(self, request, post_id: int):
+        user_id = request.user.id
         like = get_object_or_404(PostLike, user_id=user_id, post_id=post_id)
         like.delete()
         return Response({"message": "Like removed successfully."}, status=status.HTTP_204_NO_CONTENT)
-
 
 class CommentLikeView(APIView):
     def get(self, request, comment_id: int):
@@ -286,7 +291,12 @@ class CommentLikeView(APIView):
         serializer = CommentLikeSerializer(likes, many=True)
         return Response(serializer.data)
 
-    def post(self, request, user_id: int, comment_id: int):
+    def post(self, request, comment_id: int):
+        user_id = request.user.id
+
+        if CommentLike.objects.filter(user_id=user_id, comment_id=comment_id).exists():
+            return Response({"error": "Like already exists."}, status=status.HTTP_400_BAD_REQUEST)
+
         data = {"user": user_id, "comment": comment_id}
         serializer = CommentLikeSerializer(data=data)
 
@@ -295,7 +305,8 @@ class CommentLikeView(APIView):
             return Response({"message": "Like added successfully."}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, user_id: int, comment_id: int):
+    def delete(self, request, comment_id: int):
+        user_id = request.user.id
         like = get_object_or_404(CommentLike, user_id=user_id, comment_id=comment_id)
         like.delete()
         return Response({"message": "Like removed successfully."}, status=status.HTTP_204_NO_CONTENT)

@@ -3,7 +3,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from django.urls import reverse
 from rest_framework_simplejwt.tokens import RefreshToken
-from core.models import User, Profile, Post, PostImage, Comment, PostTag, CommentTag
+from core.models import User, Profile, Post, PostImage, Comment, PostTag, CommentTag, PostLike, CommentLike
 
 
 @pytest.mark.django_db
@@ -693,4 +693,132 @@ class TestCommentTagDetailView:
         response = client.get(url, **headers)
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
+
+@pytest.mark.django_db
+class TestPostLikeView:
+    """Tests for PostLikeView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username='testuser', password='testpassword')
+
+    @pytest.fixture
+    def post(self, user):
+        return Post.objects.create(user=user, content='Test Post Content')
+
+    @pytest.fixture
+    def like(self, user, post):
+        return PostLike.objects.create(user=user, post=post)
+
+    @pytest.fixture
+    def url(self, post):
+        return reverse("api:post-like", args=[post.id])
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        return {'HTTP_AUTHORIZATION': f'Bearer {access_token}'}
+    
+
+    def test_get_likes(self, client, user, url, headers, like):
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data) == 1
+        assert response.data[0]["user"] == user.id
+
+    def test_add_like_authenticated(self, client, user, post, url, headers):
+        client.force_authenticate(user=user)
+        response = client.post(url, **headers)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert PostLike.objects.filter(user=user, post=post).count() == 1
+
+    def test_add_like_unauthenticated(self, client, url):
+        response = client.post(url)
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_delete_like_authenticated(self, client, user, post, url, like, headers):
+        client.force_authenticate(user=user)
+        response = client.delete(url, **headers)
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert not PostLike.objects.filter(user=user, post=post).exists()
+
+    def test_delete_like_unauthenticated(self, client, url):
+        response = client.delete(url)
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_add_duplicate_like(self, client, url, headers, like):
+        response = client.post(url, **headers)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["error"] == "Like already exists."
+
+
+@pytest.mark.django_db
+class TestCommentLikeView:
+    """Tests for CommentLikeView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username='testuser', password='testpassword')
+
+    @pytest.fixture
+    def post(self, user):
+        return Post.objects.create(user=user, content='Test Post Content')
+
+    @pytest.fixture
+    def comment(self, user, post):
+        return Comment.objects.create(user=user, post=post, content='Test Comment Content')
+
+    @pytest.fixture
+    def like(self, user, comment):
+        return CommentLike.objects.create(user=user, comment=comment)
+
+    @pytest.fixture
+    def url(self, comment):
+        return reverse("api:comment-like", args=[comment.id])
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        return {'HTTP_AUTHORIZATION': f'Bearer {access_token}'}
+
+    def test_get_likes(self, client, user, url, headers, like):
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data) == 1
+        assert response.data[0]["user"] == user.id
+
+    def test_add_like_authenticated(self, client, user, comment, url, headers):
+        client.force_authenticate(user=user)
+        response = client.post(url, **headers)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert CommentLike.objects.filter(user=user, comment=comment).count() == 1
+
+    def test_add_like_unauthenticated(self, client, url):
+        response = client.post(url)
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_delete_like_authenticated(self, client, user, post, url, like, headers):
+        client.force_authenticate(user=user)
+        response = client.delete(url, **headers)
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert not PostLike.objects.filter(user=user, post=post).exists()
+
+    def test_delete_like_unauthenticated(self, client, url):
+        response = client.delete(url)
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_add_duplicate_like(self, client, url, headers, like):
+        response = client.post(url, **headers)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["error"] == "Like already exists."
 

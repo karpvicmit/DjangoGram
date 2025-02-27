@@ -42,11 +42,8 @@ urlpatterns = [
         path('commenttags/<int:tag_id>/', CommentTagDetailView.as_view(), name='comment-tags-detail'),
 
         # 3.2.7 Лайки
-        path('posts/<int:post_id>/likes/', PostLikeView.as_view(), name='get_likes_post'),
-        path('users/<int:user_id>/posts/<int:post_id>/like/', PostLikeView.as_view(), name='like_post'),
-
-        path('comments/<int:comment_id>/likes/', CommentLikeView.as_view(), name='get_likes_comment'),
-        path('users/<int:user_id>/comments/<int:comment_id>/like/', CommentLikeView.as_view(), name='like_comment'),
+        path('posts/<int:post_id>/like/', PostLikeView.as_view(), name='post-like'),
+        path('comments/<int:comment_id>/like/', CommentLikeView.as_view(), name='comment-like'),
 
         # 3.2.8 Підписка
         path('users/<int:user_id>/followings/<int:following_id>/', FollowView.as_view(), name='follow'),

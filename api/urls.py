@@ -6,10 +6,10 @@ from api.views import (
     PostListView, PostDetailView,
     CommentListView, CommentDetailView,
     PostTagListView, PostTagDetailView,
-    CommentTagView,
+    CommentTagListView, CommentTagDetailView,
     PostLikeView, CommentLikeView,
     FollowView,
-    ChatView, MessageView, FollowingsView, FollowersView,)
+    ChatView, MessageView, FollowingsView, FollowersView, )
 
 app_name = 'api'
 
@@ -36,10 +36,10 @@ urlpatterns = [
 
         # 3.2.6 Теги
         path('posts/<int:post_id>/tags/', PostTagListView.as_view(), name='post-tags-list'),
-        path('tags/<int:tag_id>/', PostTagDetailView.as_view(), name='post-tags-detail'),
+        path('posttags/<int:tag_id>/', PostTagDetailView.as_view(), name='post-tags-detail'),
 
-        path('comments/<int:comment_id>/tags/', CommentTagView.as_view(), name='comment_tags'),
-        path('comments/<int:comment_id>/tags/<int:tag_id>/', CommentTagView.as_view(), name='edit_comment_tags'),
+        path('comments/<int:comment_id>/tags/', CommentTagListView.as_view(), name='comment-tags-list'),
+        path('commenttags/<int:tag_id>/', CommentTagDetailView.as_view(), name='comment-tags-detail'),
 
         # 3.2.7 Лайки
         path('posts/<int:post_id>/likes/', PostLikeView.as_view(), name='get_likes_post'),

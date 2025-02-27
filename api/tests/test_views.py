@@ -3,7 +3,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from django.urls import reverse
 from rest_framework_simplejwt.tokens import RefreshToken
-from core.models import User, Profile, Post, PostImage, Comment, PostTag
+from core.models import User, Profile, Post, PostImage, Comment, PostTag, CommentTag
 
 
 @pytest.mark.django_db
@@ -602,4 +602,95 @@ class TestPostTagDetailView:
         url = reverse('api:post-tags-detail', args=[999])
         response = client.get(url, **headers)
         assert response.status_code == status.HTTP_404_NOT_FOUND
+
+@pytest.mark.django_db
+class TestCommentTagListView:
+    """Tests for CommentTagListView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username='testuser', password='testpassword')
+
+    @pytest.fixture
+    def post(self, user):
+        return Post.objects.create(user=user, content='Test Post Content')
+
+    @pytest.fixture
+    def comment(self, user, post):
+        return Comment.objects.create(user=user, post=post, content='Test Comment')
+
+    @pytest.fixture
+    def tag(self, comment):
+        return CommentTag.objects.create(comment=comment, name='Test Tag')
+
+    @pytest.fixture
+    def url(self, comment):
+        return reverse("api:comment-tags-list", args=[comment.id])
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        return {'HTTP_AUTHORIZATION': f'Bearer {access_token}'}
+
+    def test_get_tags(self, client, comment, url, headers):
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert isinstance(response.data, list)
+
+    def test_add_tag(self, client, comment, url, headers):
+        data = {'name': 'New Tag'}
+        response = client.post(url, data, format='json', **headers)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data['message'] == "Tag added successfully."
+
+
+@pytest.mark.django_db
+class TestCommentTagDetailView:
+    """Tests for CommentTagDetailView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username='testuser', password='testpassword')
+
+    @pytest.fixture
+    def post(self, user):
+        return Post.objects.create(user=user, content='Test Post Content')
+
+    @pytest.fixture
+    def comment(self, user, post):
+        return Comment.objects.create(user=user, post=post, content='Test Comment')
+
+    @pytest.fixture
+    def tag(self, comment):
+        return CommentTag.objects.create(comment=comment, name='Test Tag')
+
+    @pytest.fixture
+    def url(self, tag):
+        return reverse("api:comment-tags-detail", args=[tag.id])
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        return {'HTTP_AUTHORIZATION': f'Bearer {access_token}'}
+
+    def test_get_tag(self, client, tag, url, headers):
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['name'] == tag.name
+
+    def test_get_non_existing_tag(self, client, headers):
+        url = reverse('api:comment-tags-detail', args=[999])
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
 

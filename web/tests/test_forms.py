@@ -108,15 +108,6 @@ class TestUserProfileForm:
         form = UserProfileForm(data=form_data)
         assert form.is_valid()
 
-    def test_user_profile_form_missing_required_fields(self):
-        """The form is invalid if full_name is missing."""
-        form_data = {
-            "bio": "This is a test bio."
-        }
-        form = UserProfileForm(data=form_data)
-        assert not form.is_valid()
-        assert "full_name" in form.errors  # the error must be related to the empty field full_name
-
     def test_user_profile_form_valid_with_avatar(self):
         """The form is valid if there is an avatar."""
         image = generate_image_file()

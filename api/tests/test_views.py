@@ -3,7 +3,8 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from django.urls import reverse
 from rest_framework_simplejwt.tokens import RefreshToken
-from core.models import User, Profile, Post, PostImage, Comment, PostTag, CommentTag, PostLike, CommentLike, Follow
+from core.models import User, Profile, Post, PostImage, Comment, PostTag, CommentTag, PostLike, CommentLike, Follow, \
+    Chat, Message
 
 
 @pytest.mark.django_db
@@ -916,3 +917,162 @@ class TestFollowView:
         assert response.status_code == status.HTTP_200_OK
         assert response.data == []
 
+@pytest.mark.django_db
+class TestChatListCreateView:
+    """Tests for ChatListCreateView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username="user", password="password123")
+
+    @pytest.fixture
+    def user2(self):
+        return User.objects.create_user(username="user2", password="password456")
+
+    @pytest.fixture
+    def url(self):
+        return reverse("api:chat-list-create")
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        return {'HTTP_AUTHORIZATION': f'Bearer {str(refresh.access_token)}'}
+
+    def test_create_chat(self, client, user2, url, headers):
+        data = {
+            'members': [user2.id],
+            'name': 'Test Chat',
+            'type': Chat.Type.PERSONAL
+        }
+        response = client.post(url, data, format='json', **headers)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data['message'] == 'Chat created successfully.'
+
+    def test_get_chats(self, client, user, url, headers):
+        chat1 = Chat.objects.create(name='Chat 1', type=Chat.Type.PERSONAL)
+        chat2 = Chat.objects.create(name='Chat 2', type=Chat.Type.GROUP)
+        chat1.members.add(user)
+        chat2.members.add(user)
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data) == 2
+
+    def test_create_chat_invalid(self, client, user, url, headers):
+        data = {'type': 0} # Invalid data (chat's type is out of range)
+        response = client.post(url, data, format='json', **headers)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+@pytest.mark.django_db
+class TestChatUpdateDeleteView:
+    """Tests for ChatUpdateDeleteView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username="user", password="password123")
+
+    @pytest.fixture
+    def chat(self, user):
+        return Chat.objects.create(name='Test Chat', type=Chat.Type.GROUP)
+
+    @pytest.fixture
+    def url(self, chat):
+        return reverse("api:chat-update-delete", args=[chat.id])
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        return {'HTTP_AUTHORIZATION': f'Bearer {str(refresh.access_token)}'}
+
+    def test_update_chat(self, client, chat, url, headers):
+        data = {'name': 'Updated Chat Name'}
+        response = client.put(url, data, format='json', **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['message'] == 'Chat updated successfully.'
+        chat.refresh_from_db()
+        assert chat.name == 'Updated Chat Name'
+
+    def test_delete_chat(self, client, chat, url, headers):
+        response = client.delete(url, **headers)
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert response.data['message'] == 'Chat deleted successfully.'
+        assert not Chat.objects.filter(id=chat.id).exists()
+
+    def test_update_chat_invalid(self, client, chat, url, headers):
+        data = {'type': 0} # Invalid data (chat's type is out of range)
+        response = client.put(url, data, format='json', **headers)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
+@pytest.mark.django_db
+class TestMessageViews:
+    """Tests for MessageListCreateView, MessageUpdateDeleteView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username="user", password="pass")
+
+    @pytest.fixture
+    def user2(self):
+        return User.objects.create_user(username="user2", password="pass2")
+
+    @pytest.fixture
+    def chat(self, user):
+        return Chat.objects.create(name='Test Chat', type=Chat.Type.GROUP)
+
+    @pytest.fixture
+    def url_list_create(self, chat):
+        return reverse('api:message-list-create', args=[chat.id])
+
+    @pytest.fixture
+    def url_update_delete(self, message):
+        return reverse('api:message-update-delete', args=[message.id])
+
+    @pytest.fixture
+    def message(self, user, chat):
+        message = Message.objects.create(chat=chat, sender=user, content="Test message")
+        return message
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        return {'HTTP_AUTHORIZATION': f'Bearer {str(refresh.access_token)}'}
+
+    def test_get_messages(self, client, chat, message, url_list_create, headers):
+        response = client.get(url_list_create, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data) == 1
+
+    def test_post_message(self, client, chat, user2, url_list_create, headers):
+        data = {
+            "recipients": [user2.id],
+            "content": "New message"
+        }
+        response = client.post(url_list_create, data, format="json", **headers)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data['message'] == 'Message sent successfully.'
+
+    def test_update_message(self, client, message, url_update_delete, headers):
+        data = {"content": "Updated message"}
+        response = client.put(url_update_delete, data, format="json", **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['message'] == 'Message updated successfully.'
+        message.refresh_from_db()
+        assert message.content == "Updated message"
+
+    def test_delete_message(self, client, message, url_update_delete, headers):
+        response = client.delete(url_update_delete, **headers)
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert response.data['message'] == 'Message deleted successfully.'
+        assert not Message.objects.filter(id=message.id).exists()

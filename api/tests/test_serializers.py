@@ -1,7 +1,17 @@
 import pytest
 from rest_framework.exceptions import ValidationError
-from api.serializers import UserSerializer, LoginSerializer
-from core.models import User, Profile
+from api.serializers import UserSerializer, LoginSerializer, PostImageSerializer
+from core.models import User, Profile, PostImage, Post
+import io
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
+
+def generate_image_file(name="test.jpg", format="JPEG"):
+    img = Image.new("RGB", (100, 100), color=(255, 0, 0))
+    img_io = io.BytesIO()
+    img.save(img_io, format=format)
+    img_io.seek(0)
+    return SimpleUploadedFile(name, img_io.read(), content_type=f"image/{format.lower()}")
 
 
 @pytest.mark.django_db
@@ -10,14 +20,22 @@ class TestUserSerializer:
 
     def test_user_serializer_serialization(self):
         """Ensure User object is correctly serialized."""
-        user = User.objects.create_user(username='testuser', email='test@example.com', password='testpass', is_confirmed=True)
+        data = {
+            'username': 'testuser',
+            'email': 'test@example.com',
+            'password': 'testpass',
+            'first_name': 'John',
+            'last_name': 'Doe',
+            'is_confirmed': True,
+        }
+        user = User.objects.create_user(**data)
         serializer = UserSerializer(user)
 
         expected_data = {
-            'id': user.id,
             'username': 'testuser',
             'email': 'test@example.com',
-            'is_confirmed': True,
+            'first_name': 'John',
+            'last_name': 'Doe',
         }
 
         assert serializer.data == expected_data
@@ -71,3 +89,34 @@ class TestLoginSerializer:
         serializer = LoginSerializer(data=data)
         assert not serializer.is_valid()  # Validation should fail
         assert "password" in serializer.errors  # Ensure password field is required
+
+
+@pytest.mark.django_db
+class TestPostImageSerializer:
+    """Tests for the PostImageSerializer."""
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username='testuser', password='testpassword')
+
+    @pytest.fixture
+    def post(self, user):
+        return Post.objects.create(user=user, content='Test Post Content')
+
+    @pytest.fixture
+    def post_image(self, post):
+        return PostImage.objects.create(image_url=generate_image_file(), post=post)
+
+    @pytest.fixture
+    def serializer_data(self, post):
+        return {'image_url': generate_image_file(), 'post_id': post.id}
+
+    def test_serializer_valid(self, serializer_data):
+        serializer = PostImageSerializer(data=serializer_data)
+        assert serializer.is_valid()
+
+    def test_serializer_invalid(self):
+        invalid_data = {'image_url': ''}
+        serializer = PostImageSerializer(data=invalid_data)
+        assert not serializer.is_valid()
+        assert 'image_url' in serializer.errors

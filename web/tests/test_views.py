@@ -33,7 +33,7 @@ class TestSignupView:
 
         assert response.status_code == 200
         assert User.objects.filter(username="testuser").exists()
-        assert response.wsgi_request.user1.is_authenticated
+        assert response.wsgi_request.user.is_authenticated
         assert response.redirect_chain[-1][0] == reverse("feed")
 
     def test_failed_signup(self, client):
@@ -74,7 +74,7 @@ class TestLoginView:
             follow=True,
         )
         assert response.status_code == 200
-        assert response.wsgi_request.user1.is_authenticated
+        assert response.wsgi_request.user.is_authenticated
         assert response.redirect_chain[-1][0] == reverse("feed")
         messages = list(get_messages(response.wsgi_request))
         assert any("You have successfully logged in!" in str(m) for m in messages)
@@ -86,7 +86,7 @@ class TestLoginView:
             {"username": "wronguser", "password": "wrongpassword"},
         )
         assert response.status_code == 200
-        assert not response.wsgi_request.user1.is_authenticated
+        assert not response.wsgi_request.user.is_authenticated
         assert "Invalid username or password." in response.content.decode()
 
 
@@ -103,7 +103,7 @@ class TestLogoutView:
         client.login(username="testuser", password="SuperSecurePass123")
         response = client.get(reverse("logout"), follow=True)
         assert response.status_code == 200
-        assert not response.wsgi_request.user1.is_authenticated
+        assert not response.wsgi_request.user.is_authenticated
         assert response.redirect_chain[-1][0] == reverse("login")
 
 
@@ -121,9 +121,9 @@ class TestProfileView:
     @pytest.fixture
     def users(self):
         """Create two users, one following another."""
-        user1 = User.objects.create_user(username="testuser1", password="password123")
+        user = User.objects.create_user(username="testuser1", password="password123")
         user2 = User.objects.create_user(username="testuser2", password="password123")
-        return user1, user2
+        return user, user2
 
     def test_get_profile_view(self, client, user):
         """Check if the profile page is accessible."""
@@ -174,8 +174,8 @@ class TestProfileView:
 
     def test_get_other_user_profile(self, client, users):
         """Ensure a user can view another user's profile."""
-        user1, user2 = users
-        client.force_login(user1)
+        user, user2 = users
+        client.force_login(user)
         response = client.get(reverse("user_profile", args=[user2.id]))
         assert response.status_code == 200
         assert "profile/profile.html" in [t.name for t in response.templates]
@@ -183,9 +183,9 @@ class TestProfileView:
 
     def test_following_status(self, client, users):
         """Check if 'is_follower' context works correctly."""
-        user1, user2 = users
-        Follow.objects.create(user_follower=user1, user_following=user2)
-        client.force_login(user1)
+        user, user2 = users
+        Follow.objects.create(user_follower=user, user_following=user2)
+        client.force_login(user)
         response = client.get(reverse("user_profile", args=[user2.id]))
         assert response.status_code == 200
         assert response.context["is_follower"] is True
@@ -198,16 +198,16 @@ class TestFeedView:
     @pytest.fixture
     def users(self):
         """Create two users and establish a following relationship."""
-        user1 = User.objects.create_user(username="user1", password="password123")
+        user = User.objects.create_user(username="user", password="password123")
         user2 = User.objects.create_user(username="user2", password="password123")
-        Follow.objects.create(user_follower=user1, user_following=user2)
-        return user1, user2
+        Follow.objects.create(user_follower=user, user_following=user2)
+        return user, user2
 
     @pytest.fixture
     def posts(self, users):
         """Create posts for both users."""
-        user1, user2 = users
-        post1 = Post.objects.create(user=user1, content="Post by user1")
+        user, user2 = users
+        post1 = Post.objects.create(user=user, content="Post by user")
         post2 = Post.objects.create(user=user2, content="Post by user2")
         return post1, post2
 
@@ -215,27 +215,27 @@ class TestFeedView:
         """Ensure that an unauthenticated user is redirected to login."""
         response = client.get(reverse("feed"))
         assert response.status_code == 302
-        assert response.follow_url == reverse("login")
+        assert response.url == reverse("login")
 
 
     def test_feed_displays_followed_and_own_posts(self, client, users, posts):
         """Check if feed shows own and followed posts."""
-        user1, user2 = users
+        user, user2 = users
         post1, post2 = posts
-        client.force_login(user1)
+        client.force_login(user)
         response = client.get(reverse("feed"))
         post_contents = response.content.decode()
         assert response.status_code == 200
         assert "feed.html" in [t.name for t in response.templates]
         assert post1.content in post_contents
-        assert post2.content in post_contents  # user1 follows user2
+        assert post2.content in post_contents  # user follows user2
 
     def test_feed_shows_likes_count(self, client, users, posts):
         """Ensure that posts display the correct number of likes."""
-        user1, _ = users
+        user, _ = users
         post1, _ = posts
-        PostLike.objects.create(user=user1, post=post1)
-        client.force_login(user1)
+        PostLike.objects.create(user=user, post=post1)
+        client.force_login(user)
         response = client.get(reverse("feed"))
         assert response.status_code == 200
         assert "feed.html" in [t.name for t in response.templates]
@@ -243,10 +243,10 @@ class TestFeedView:
 
     def test_feed_shows_if_user_liked_post(self, client, users, posts):
         """Check if 'user_like' annotation correctly shows liked posts."""
-        user1, _ = users
+        user, _ = users
         post1, _ = posts
-        PostLike.objects.create(user=user1, post=post1)
-        client.force_login(user1)
+        PostLike.objects.create(user=user, post=post1)
+        client.force_login(user)
         response = client.get(reverse("feed"))
         assert response.status_code == 200
         assert "feed.html" in [t.name for t in response.templates]
@@ -304,7 +304,7 @@ class TestPostView:
         assert PostTag.objects.count() == 1
         assert PostTag.objects.first().name == 'testtag'
         assert response.status_code == 302
-        assert response.follow_url == feed_url
+        assert response.url == feed_url
 
     def test_post_request_with_invalid_form(self, client_logged_in, create_post_url):
         data = {
@@ -336,7 +336,7 @@ class TestPostView:
         assert PostImage.objects.count() == 0
         assert PostTag.objects.count() == 0
         assert response.status_code == 302
-        assert response.follow_url == feed_url
+        assert response.url == feed_url
 
     def test_get_request_returns_post_image_form(self, client):
         url = reverse('create_post_image_form')
@@ -394,7 +394,7 @@ class TestPostView:
         }
         response = client.post(url, data={**post_data, **post_image_data, **post_tag_data})
         assert response.status_code == 302
-        assert response.follow_url == reverse('post_detail', kwargs={'post_id': test_post.id})
+        assert response.url == reverse('post_detail', kwargs={'post_id': test_post.id})
         test_post.refresh_from_db()
         assert test_post.content == "Updated post content"
 
@@ -408,7 +408,7 @@ class TestPostView:
         url = reverse('delete_post', kwargs={'post_id': test_post.id})
         response = client.post(url)
         assert response.status_code == 302
-        assert response.follow_url == reverse('feed')
+        assert response.url == reverse('feed')
         assert not Post.objects.filter(id=test_post.id).exists()
 
     def test_delete_post_image_deleted(self, client, user, test_post, mocker):

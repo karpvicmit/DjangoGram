@@ -8,8 +8,9 @@ from api.views import (
     PostTagListView, PostTagDetailView,
     CommentTagListView, CommentTagDetailView,
     PostLikeView, CommentLikeView,
-    FollowView,
-    ChatView, MessageView, FollowingsView, FollowersView, )
+    FollowView, FollowingsView, FollowersView,
+    ChatListCreateView, ChatUpdateDeleteView,
+    MessageListCreateView, MessageUpdateDeleteView)
 
 app_name = 'api'
 
@@ -51,11 +52,11 @@ urlpatterns = [
         path('followers/', FollowersView.as_view(), name='followers'),
 
         # 3.2.9 Чати
-        path('chats/', ChatView.as_view(), name='chat'),
-        path('chats/<int:chat_id>/', ChatView.as_view(), name='edit_chat'),
+        path('chats/', ChatListCreateView.as_view(), name='chat-list-create'),
+        path('chats/<int:chat_id>/', ChatUpdateDeleteView.as_view(), name='chat-update-delete'),
 
         # 3.2.10 Повідомлення
-        path('users/<int:user_id>/chats/<int:chat_id>/messages/', MessageView.as_view(), name='message'),
-        path('messages/<int:message_id>/', MessageView.as_view(), name='edit_message')
+        path('chats/<int:chat_id>/messages/', MessageListCreateView.as_view(), name='message-list-create'),
+        path('messages/<int:message_id>/', MessageUpdateDeleteView.as_view(), name='message-update-delete'),
     ]), name="api_v1")
 ]

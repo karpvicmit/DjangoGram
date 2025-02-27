@@ -348,13 +348,15 @@ class FollowersView(APIView):
         return Response(serializer.data)
 
 # 3.1.9 Чати
-class ChatView(APIView):
-    def get(self, request, user_id: int):
+class ChatListCreateView(APIView):
+    def get(self, request):
+        user_id = request.user.id
         chats = Chat.objects.filter(members__id=user_id)
         serializer = ChatSerializer(chats, many=True)
         return Response(serializer.data)
 
-    def post(self, request, user_id: int):
+    def post(self, request):
+        user_id = request.user.id
         data = request.data.copy()
         data["members"] = [user_id] + data.get("members", [])
         serializer = ChatSerializer(data=data)
@@ -364,6 +366,8 @@ class ChatView(APIView):
             return Response({"message": "Chat created successfully."}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+
+class ChatUpdateDeleteView(APIView):
     def put(self, request, chat_id: int):
         chat = get_object_or_404(Chat, id=chat_id)
         serializer = ChatSerializer(chat, data=request.data, partial=True)
@@ -379,13 +383,15 @@ class ChatView(APIView):
         return Response({"message": "Chat deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
 # 3.2.10 Повідомлення
-class MessageView(APIView):
-    def get(self, request, user_id: int, chat_id: int):
+class MessageListCreateView(APIView):
+    def get(self, request, chat_id: int):
+        user_id = request.user.id
         messages = Message.objects.filter(chat_id=chat_id, sender_id=user_id)
         serializer = MessageSerializer(messages, many=True)
         return Response(serializer.data)
 
-    def post(self, request, user_id: int, chat_id: int):
+    def post(self, request, chat_id: int):
+        user_id = request.user.id
         data = request.data.copy()
         data["sender"] = user_id
         data["chat"] = chat_id
@@ -396,6 +402,8 @@ class MessageView(APIView):
             return Response({"message": "Message sent successfully."}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+
+class MessageUpdateDeleteView(APIView):
     def put(self, request, message_id: int):
         message = get_object_or_404(Message, id=message_id)
         serializer = MessageSerializer(message, data=request.data, partial=True)
@@ -409,3 +417,4 @@ class MessageView(APIView):
         message = get_object_or_404(Message, id=message_id)
         message.delete()
         return Response({"message": "Message deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
+

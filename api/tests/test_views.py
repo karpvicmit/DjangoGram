@@ -3,10 +3,12 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from django.urls import reverse
 from rest_framework_simplejwt.tokens import RefreshToken
-from core.models import User, Profile
+from core.models import User, Profile, Post, PostImage, Comment, PostTag
+
 
 @pytest.mark.django_db
 class TestSignupView:
+    """Tests for SignupView API endpoints."""
 
     @pytest.fixture
     def client(self):
@@ -109,6 +111,7 @@ class TestSignupView:
 
 @pytest.mark.django_db
 class TestLoginView:
+    """Tests for LoginView API endpoints."""
 
     @pytest.fixture
     def client(self):
@@ -192,6 +195,7 @@ class TestLoginView:
 
 @pytest.mark.django_db
 class TestLogoutView:
+    """Tests for LogoutView API endpoints."""
 
     @pytest.fixture
     def client(self):
@@ -269,6 +273,7 @@ class TestLogoutView:
 
 @pytest.mark.django_db
 class TestProfileView:
+    """Tests for ProfileView API endpoints."""
 
     @pytest.fixture
     def client(self):
@@ -279,7 +284,7 @@ class TestProfileView:
         return User.objects.create_user(username="testuser",
                                         password="password123",
                                         first_name="John",
-                                        last_name="Doe",)
+                                        last_name="Doe")
 
     @pytest.fixture
     def url(self, user):
@@ -317,3 +322,284 @@ class TestProfileView:
         response = client.delete(url, **headers)
         assert response.status_code == status.HTTP_204_NO_CONTENT
         assert not Profile.objects.filter(user=profile.user).exists()
+
+@pytest.mark.django_db
+class TestPostListView:
+    """Tests for PostListView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username="testuser", password="password123")
+
+    @pytest.fixture
+    def url(self, user):
+        return reverse('api:posts-list', kwargs={'user_id': user.id})
+
+    @pytest.fixture
+    def post(self, user):
+        return Post.objects.create(user=user, content="Test Content")
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        return {'HTTP_AUTHORIZATION': f'Bearer {access_token}'}
+
+    def test_get_user_posts(self, client, url, headers, user, post):
+        response = client.get(url, **headers)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data) == 1
+        assert response.data[0]["content"] == "Test Content"
+
+    def test_create_post(self, client, url, headers, user):
+        data = {"content": "New Content"}
+        response = client.post(url, data, format="json", **headers)
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["message"] == "Post created successfully."
+        assert Post.objects.filter(user=user, content="New Content").exists()
+
+    def test_create_post_with_images(self, client, url, headers, user, mocker):
+        mock_file = mocker.MagicMock()
+        mock_file.name = "test_image.jpg"
+
+        data = {"content": "Post with images", "images": [mock_file]}
+
+        response = client.post(url, data, format="multipart", **headers)
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["message"] == "Post created successfully."
+        post = Post.objects.get(content="Post with images")
+        assert PostImage.objects.filter(post=post).exists()
+
+@pytest.mark.django_db
+class TestPostDetailView:
+    """Tests for PostDetailView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username="testuser", password="password123")
+
+    @pytest.fixture
+    def url(self, post):
+        return reverse('api:posts-detail', kwargs={'post_id': post.id})
+
+    @pytest.fixture
+    def post(self, user):
+        return Post.objects.create(user=user, content="Test Content")
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        return {'HTTP_AUTHORIZATION': f'Bearer {access_token}'}
+
+    def test_get_post_detail(self, client, url, headers):
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+
+    def test_update_post(self, client, url, headers):
+        data = {"content": "Updated content"}
+        response = client.put(url, data, format='json', **headers)
+        assert response.status_code == status.HTTP_200_OK
+
+    def test_delete_post(self, client, url, headers):
+        response = client.delete(url, **headers)
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+
+@pytest.mark.django_db
+class TestCommentListView:
+    """Tests for CommentListView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username="testuser", password="testpass")
+
+    @pytest.fixture
+    def post(self, user):
+        return Post.objects.create(user=user, content="Test post")
+
+    @pytest.fixture
+    def url(self, post):
+        return reverse("api:comments-list", kwargs={"post_id": post.id})
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        return {'HTTP_AUTHORIZATION': f'Bearer {access_token}'}
+
+    def test_get_comments(self, client, url, headers):
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+
+    def test_create_comment_success(self, client, user, url, headers):
+        client.force_authenticate(user=user)
+        data = {"content": "Test comment", "user": user.id}
+        response = client.post(url, data, format="json", **headers)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["message"] == "Comment added successfully."
+
+    def test_create_comment_unauthorized(self, client, user, url):
+        data = {"content": "Test comment", "user": user.id}
+        response = client.post(url, data, format="json")
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_create_comment_invalid_data(self, client, user, url, headers):
+        client.force_authenticate(user=user)
+        data = {"content": ""}  # Empty content should fail
+        response = client.post(url, data, format="json", **headers)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+@pytest.mark.django_db
+class TestCommentDetailView:
+    """Tests for CommentListView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username="testuser", password="testpass")
+
+    @pytest.fixture
+    def post(self, user):
+        return Post.objects.create(user=user, content="Test post")
+
+    @pytest.fixture
+    def comment(self, user, post):
+        return Comment.objects.create(user=user, post=post, content='Test Comment')
+
+    @pytest.fixture
+    def url(self, comment):
+        return reverse("api:comments-detail", kwargs={"comment_id": comment.id})
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        return {'HTTP_AUTHORIZATION': f'Bearer {access_token}'}
+
+    def test_get_comment(self, url, client, comment, headers):
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['id'] == comment.id
+        assert response.data['content'] == comment.content
+
+    def test_update_comment(self, url, client, comment, headers):
+        data = {'content': 'Updated Comment Content'}
+        response = client.put(url, data, format='json', **headers)
+        assert response.status_code == status.HTTP_200_OK
+        comment.refresh_from_db()
+        assert comment.content == 'Updated Comment Content'
+
+    def test_delete_comment(self, url, client, comment, headers):
+        response = client.delete(url, **headers)
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert Comment.objects.filter(id=comment.id).count() == 0
+
+    def test_get_non_existing_comment(self, client, headers):
+        url = reverse('api:comments-detail', args=[999])
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+@pytest.mark.django_db
+class TestPostTagListView:
+    """Tests for PostTagListView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username='testuser', password='testpassword')
+
+    @pytest.fixture
+    def post(self, user):
+        return Post.objects.create(user=user, content='Test Post Content')
+
+    @pytest.fixture
+    def url(self, post):
+        return reverse("api:post-tags-list", kwargs={"post_id": post.id})
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        return {'HTTP_AUTHORIZATION': f'Bearer {access_token}'}
+
+    def test_get_tags(self, client, post, url, headers):
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert isinstance(response.data, list)
+
+    def test_add_tag(self, client, post, url, headers):
+        data = {'name': 'New Tag'}
+        response = client.post(url, data, format='json', **headers)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data['message'] == "Tag added successfully."
+
+
+@pytest.mark.django_db
+class TestPostTagDetailView:
+    """Tests for PostTagDetailView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user(self):
+        return User.objects.create_user(username='testuser', password='testpassword')
+
+    @pytest.fixture
+    def post(self, user):
+        return Post.objects.create(user=user, content='Test Post Content')
+
+    @pytest.fixture
+    def tag(self, post):
+        return PostTag.objects.create(post=post, name='Test Tag')
+
+    @pytest.fixture
+    def url(self, tag):
+        return reverse("api:post-tags-detail", args=[tag.id])
+
+    @pytest.fixture
+    def headers(self, user):
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        return {'HTTP_AUTHORIZATION': f'Bearer {access_token}'}
+
+    def test_update_tag(self, client, tag, url, headers):
+        data = {'name': 'Updated Tag'}
+        response = client.put(url, data, format='json', **headers)
+        assert response.status_code == status.HTTP_200_OK
+        tag.refresh_from_db()
+        assert tag.name == 'Updated Tag'
+
+    def test_delete_tag(self, client, tag, url, headers):
+        response = client.delete(url, **headers)
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert PostTag.objects.filter(id=tag.id).count() == 0
+
+    def test_get_non_existing_tag(self, client, headers):
+        url = reverse('api:post-tags-detail', args=[999])
+        response = client.get(url, **headers)
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+

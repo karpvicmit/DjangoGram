@@ -2,11 +2,14 @@ from django.shortcuts import redirect
 from django.urls import path, include
 from api.views import (
     RootAPI,
-    SignupView, LoginView, LogoutView, ProfileView, PostView,
-    CommentView, PostTagView, CommentTagView,
+    SignupView, LoginView, LogoutView, ProfileView,
+    PostListView, PostDetailView,
+    CommentListView, CommentDetailView,
+    PostTagListView, PostTagDetailView,
+    CommentTagView,
     PostLikeView, CommentLikeView,
     FollowView,
-    ChatView, MessageView, FollowingsView, FollowersView)
+    ChatView, MessageView, FollowingsView, FollowersView,)
 
 app_name = 'api'
 
@@ -23,17 +26,17 @@ urlpatterns = [
         path('users/<int:user_id>/profile/', ProfileView.as_view(), name='profile'),
 
         # 3.2.4 Пости
-        path('users/<int:user_id>/posts/', PostView.as_view(), name='posts'),
-        path('users/<int:user_id>/posts/<int:post_id>/', PostView.as_view(), name='edit_posts'),
+        path('users/<int:user_id>/posts/', PostListView.as_view(), name='posts-list'),
+        path('posts/<int:post_id>/', PostDetailView.as_view(), name='posts-detail'),
 
 
         # 3.2.5 Коментарі
-        path('posts/<int:post_id>/comments/', CommentView.as_view(), name='comments'),
-        path('posts/<int:post_id>/comments/<int:comment_id>/', CommentView.as_view(), name='edit_comments'),
+        path('posts/<int:post_id>/comments/', CommentListView.as_view(), name='comments-list'),
+        path('comments/<int:comment_id>/', CommentDetailView.as_view(), name='comments-detail'),
 
         # 3.2.6 Теги
-        path('posts/<int:post_id>/tags/', PostTagView.as_view(), name='post_tags'),
-        path('posts/<int:post_id>/tags/<int:tag_id>/', PostTagView.as_view(), name='edit_post_tags'),
+        path('posts/<int:post_id>/tags/', PostTagListView.as_view(), name='post-tags-list'),
+        path('tags/<int:tag_id>/', PostTagDetailView.as_view(), name='post-tags-detail'),
 
         path('comments/<int:comment_id>/tags/', CommentTagView.as_view(), name='comment_tags'),
         path('comments/<int:comment_id>/tags/<int:tag_id>/', CommentTagView.as_view(), name='edit_comment_tags'),

@@ -98,13 +98,8 @@ class ProfileView(APIView):
         return Response({"message": "Profile deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
 # 3.2.4 Пости
-class PostView(APIView):
-    def get(self, request, user_id: int, post_id: int = None):
-        if post_id:
-            post = get_object_or_404(Post, id=post_id, user_id=user_id)
-            serializer = PostSerializer(post)
-            return Response(serializer.data)
-
+class PostListView(APIView):
+    def get(self, request, user_id: int):
         posts = Post.objects.filter(user_id=user_id).prefetch_related('post_image')
         serializer = PostSerializer(posts, many=True)
         return Response(serializer.data)
@@ -122,8 +117,15 @@ class PostView(APIView):
             return Response({"message": "Post created successfully."}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def put(self, request, user_id: int, post_id: int):
-        post = get_object_or_404(Post, id=post_id, user_id=user_id)
+
+class PostDetailView(APIView):
+    def get(self, request, post_id: int):
+        post = get_object_or_404(Post, id=post_id)
+        serializer = PostSerializer(post)
+        return Response(serializer.data)
+
+    def put(self, request, post_id: int):
+        post = get_object_or_404(Post, id=post_id)
         serializer = PostSerializer(post, data=request.data, partial=True)
 
         if serializer.is_valid():
@@ -136,13 +138,14 @@ class PostView(APIView):
             return Response({"message": "Post updated successfully."})
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, user_id: int, post_id: int):
-        post = get_object_or_404(Post, id=post_id, user_id=user_id)
+    def delete(self, request, post_id: int):
+        post = get_object_or_404(Post, id=post_id)
         post.delete()
         return Response({"message": "Post deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
+
 # 3.2.5 Коментарі
-class CommentView(APIView):
+class CommentListView(APIView):
     def get(self, request, post_id: int):
         comments = Comment.objects.filter(post_id=post_id)
         serializer = CommentSerializer(comments, many=True)
@@ -158,8 +161,15 @@ class CommentView(APIView):
             return Response({"message": "Comment added successfully."}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def put(self, request, post_id: int, comment_id: int):
-        comment = get_object_or_404(Comment, id=comment_id, post_id=post_id)
+
+class CommentDetailView(APIView):
+    def get(self, request, comment_id: int):
+        comment = get_object_or_404(Comment, id=comment_id)
+        serializer = CommentSerializer(comment)
+        return Response(serializer.data)
+
+    def put(self, request, comment_id: int):
+        comment = get_object_or_404(Comment, id=comment_id)
         serializer = CommentSerializer(comment, data=request.data, partial=True)
 
         if serializer.is_valid():
@@ -167,14 +177,15 @@ class CommentView(APIView):
             return Response({"message": "Comment updated successfully."})
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, post_id: int, comment_id: int):
-        comment = get_object_or_404(Comment, id=comment_id, post_id=post_id)
+    def delete(self, request, comment_id: int):
+        comment = get_object_or_404(Comment, id=comment_id)
         comment.delete()
         return Response({"message": "Comment deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
 # 3.2.6 Теги
-class PostTagView(APIView):
+class PostTagListView(APIView):
     def get(self, request, post_id: int):
+        post = get_object_or_404(Post, id=post_id)
         tags = PostTag.objects.filter(post_id=post_id)
         serializer = PostTagSerializer(tags, many=True)
         return Response(serializer.data)
@@ -189,8 +200,16 @@ class PostTagView(APIView):
             return Response({"message": "Tag added successfully."}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def put(self, request, post_id: int, tag_id: int):
-        tag = get_object_or_404(PostTag, id=tag_id, post_id=post_id)
+
+class PostTagDetailView(APIView):
+
+    def get(self, request, tag_id: int):
+        tag = get_object_or_404(PostTag, id=tag_id)
+        serializer = PostTagSerializer(tag)
+        return Response(serializer.data)
+
+    def put(self, request, tag_id: int):
+        tag = get_object_or_404(PostTag, id=tag_id)
         serializer = PostTagSerializer(tag, data=request.data, partial=True)
 
         if serializer.is_valid():
@@ -198,11 +217,10 @@ class PostTagView(APIView):
             return Response({"message": "Tag updated successfully."})
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, post_id: int, tag_id: int):
-        tag = get_object_or_404(PostTag, id=tag_id, post_id=post_id)
+    def delete(self, request, tag_id: int):
+        tag = get_object_or_404(PostTag, id=tag_id)
         tag.delete()
         return Response({"message": "Tag deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
-
 
 class CommentTagView(APIView):
     def get(self, request, comment_id: int):

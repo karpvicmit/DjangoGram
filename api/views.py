@@ -313,7 +313,12 @@ class CommentLikeView(APIView):
 
 # 3.2.8 Підписка
 class FollowView(APIView):
-    def post(self, request, user_id: int, following_id: int):
+    def post(self, request, following_id: int):
+        user_id = request.user.id
+
+        if Follow.objects.filter(user_follower=user_id, user_following=following_id).exists():
+            return Response({"error": "Follow already exists."}, status=status.HTTP_400_BAD_REQUEST)
+
         data = {"user_follower": user_id, "user_following": following_id}
         serializer = FollowSerializer(data=data)
 
@@ -322,19 +327,22 @@ class FollowView(APIView):
             return Response({"message": "Follow added successfully."}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, user_id: int, following_id: int):
+    def delete(self, request, following_id: int):
+        user_id = request.user.id
         follow = get_object_or_404(Follow, user_follower=user_id, user_following=following_id)
         follow.delete()
         return Response({"message": "Follow removed successfully."}, status=status.HTTP_204_NO_CONTENT)
 
 class FollowingsView(APIView):
-    def get(self, request, user_id: int):
+    def get(self, request):
+        user_id = request.user.id
         follows = Follow.objects.filter(user_follower=user_id).select_related("user_following")
         serializer = FollowingSerializer(follows, many=True)
         return Response(serializer.data)
 
 class FollowersView(APIView):
-    def get(self, request, user_id: int):
+    def get(self, request):
+        user_id = request.user.id
         follows = Follow.objects.filter(user_following=user_id).select_related("user_follower")
         serializer = FollowerSerializer(follows, many=True)
         return Response(serializer.data)

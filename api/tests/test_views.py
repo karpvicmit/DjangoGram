@@ -3,7 +3,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from django.urls import reverse
 from rest_framework_simplejwt.tokens import RefreshToken
-from core.models import User, Profile, Post, PostImage, Comment, PostTag, CommentTag, PostLike, CommentLike
+from core.models import User, Profile, Post, PostImage, Comment, PostTag, CommentTag, PostLike, CommentLike, Follow
 
 
 @pytest.mark.django_db
@@ -821,4 +821,98 @@ class TestCommentLikeView:
         response = client.post(url, **headers)
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.data["error"] == "Like already exists."
+
+@pytest.mark.django_db
+class TestFollowView:
+    """Tests for FollowView API endpoints."""
+
+    @pytest.fixture
+    def client(self):
+        return APIClient()
+
+    @pytest.fixture
+    def user1(self):
+        return User.objects.create_user(username="user1", password="pass1")
+
+    @pytest.fixture
+    def user2(self):
+        return User.objects.create_user(username="user2", password="pass2")
+
+    @pytest.fixture
+    def user3(self):
+        return User.objects.create_user(username="user3", password="pass3")
+
+    @pytest.fixture
+    def follow1(self, user1, user2):
+        return Follow.objects.create(user_follower=user1, user_following=user2)
+
+    @pytest.fixture
+    def follow2(self, user1, user3):
+        return Follow.objects.create(user_follower=user1, user_following=user3)
+
+    @pytest.fixture
+    def follow3(self, user2, user1):
+        return Follow.objects.create(user_follower=user2, user_following=user1)
+
+    @pytest.fixture
+    def follow_url(self, user2):
+        return reverse('api:follow', args=[user2.id])
+
+    @pytest.fixture
+    def followings_url(self):
+        return reverse('api:followings')
+
+    @pytest.fixture
+    def followers_url(self):
+        return reverse('api:followers')
+
+    @pytest.fixture
+    def headers(self, user1):
+        refresh = RefreshToken.for_user(user1)
+        return {'HTTP_AUTHORIZATION': f'Bearer {str(refresh.access_token)}'}
+
+    def test_follow_success(self, client, user1, user2, headers, follow_url):
+        response = client.post(follow_url, **headers)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert Follow.objects.filter(user_follower=user1, user_following=user2).exists()
+        assert response.data["message"] == "Follow added successfully."
+    
+    def test_follow_duplicate(self, client, user1, user2, headers, follow_url, follow1):
+        response = client.post(follow_url, **headers)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["error"] == "Follow already exists."
+    
+    
+    def test_unfollow_success(self, client, user1, user2, headers, follow_url, follow1):
+        response = client.delete(follow_url, **headers)
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert not Follow.objects.filter(user_follower=user1, user_following=user2).exists()
+    
+    
+    def test_unfollow_nonexistent(self, client, user1, user2, headers, follow_url):
+        response = client.delete(follow_url, **headers)
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_get_followings(self, client, headers, followings_url, follow1, follow2):
+        response = client.get(followings_url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data) == 2
+        user_ids = {entry["user_following"] for entry in response.data}
+        assert user_ids == {follow1.user_following.username, follow2.user_following.username}
+
+    def test_get_followers(self, client, headers, followers_url, follow3):
+        response = client.get(followers_url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data) == 1
+        assert response.data[0]["user_follower"] == follow3.user_follower.username
+
+    def test_get_followings_empty(self, client, headers, followings_url):
+        response = client.get(followings_url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data == []
+
+    def test_get_followers_empty(self, client, headers, followers_url):
+        response = client.get(followers_url, **headers)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data == []
 

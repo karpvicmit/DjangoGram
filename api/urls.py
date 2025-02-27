@@ -46,12 +46,12 @@ urlpatterns = [
         path('comments/<int:comment_id>/like/', CommentLikeView.as_view(), name='comment-like'),
 
         # 3.2.8 Підписка
-        path('users/<int:user_id>/followings/<int:following_id>/', FollowView.as_view(), name='follow'),
-        path('users/<int:user_id>/followings/', FollowingsView.as_view(), name='followings'),
-        path('users/<int:user_id>/followers/', FollowersView.as_view(), name='followers'),
+        path('followings/<int:following_id>/', FollowView.as_view(), name='follow'),
+        path('followings/', FollowingsView.as_view(), name='followings'),
+        path('followers/', FollowersView.as_view(), name='followers'),
 
         # 3.2.9 Чати
-        path('users/<int:user_id>/chats/', ChatView.as_view(), name='chat'),
+        path('chats/', ChatView.as_view(), name='chat'),
         path('chats/<int:chat_id>/', ChatView.as_view(), name='edit_chat'),
 
         # 3.2.10 Повідомлення

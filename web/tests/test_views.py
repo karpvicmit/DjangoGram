@@ -33,7 +33,7 @@ class TestSignupView:
 
         assert response.status_code == 200
         assert User.objects.filter(username="testuser").exists()
-        assert response.wsgi_request.user.is_authenticated
+        assert response.wsgi_request.user1.is_authenticated
         assert response.redirect_chain[-1][0] == reverse("feed")
 
     def test_failed_signup(self, client):
@@ -74,7 +74,7 @@ class TestLoginView:
             follow=True,
         )
         assert response.status_code == 200
-        assert response.wsgi_request.user.is_authenticated
+        assert response.wsgi_request.user1.is_authenticated
         assert response.redirect_chain[-1][0] == reverse("feed")
         messages = list(get_messages(response.wsgi_request))
         assert any("You have successfully logged in!" in str(m) for m in messages)
@@ -86,7 +86,7 @@ class TestLoginView:
             {"username": "wronguser", "password": "wrongpassword"},
         )
         assert response.status_code == 200
-        assert not response.wsgi_request.user.is_authenticated
+        assert not response.wsgi_request.user1.is_authenticated
         assert "Invalid username or password." in response.content.decode()
 
 
@@ -103,7 +103,7 @@ class TestLogoutView:
         client.login(username="testuser", password="SuperSecurePass123")
         response = client.get(reverse("logout"), follow=True)
         assert response.status_code == 200
-        assert not response.wsgi_request.user.is_authenticated
+        assert not response.wsgi_request.user1.is_authenticated
         assert response.redirect_chain[-1][0] == reverse("login")
 
 
@@ -215,7 +215,7 @@ class TestFeedView:
         """Ensure that an unauthenticated user is redirected to login."""
         response = client.get(reverse("feed"))
         assert response.status_code == 302
-        assert response.url == reverse("login")
+        assert response.follow_url == reverse("login")
 
 
     def test_feed_displays_followed_and_own_posts(self, client, users, posts):
@@ -304,7 +304,7 @@ class TestPostView:
         assert PostTag.objects.count() == 1
         assert PostTag.objects.first().name == 'testtag'
         assert response.status_code == 302
-        assert response.url == feed_url
+        assert response.follow_url == feed_url
 
     def test_post_request_with_invalid_form(self, client_logged_in, create_post_url):
         data = {
@@ -336,7 +336,7 @@ class TestPostView:
         assert PostImage.objects.count() == 0
         assert PostTag.objects.count() == 0
         assert response.status_code == 302
-        assert response.url == feed_url
+        assert response.follow_url == feed_url
 
     def test_get_request_returns_post_image_form(self, client):
         url = reverse('create_post_image_form')
@@ -394,7 +394,7 @@ class TestPostView:
         }
         response = client.post(url, data={**post_data, **post_image_data, **post_tag_data})
         assert response.status_code == 302
-        assert response.url == reverse('post_detail', kwargs={'post_id': test_post.id})
+        assert response.follow_url == reverse('post_detail', kwargs={'post_id': test_post.id})
         test_post.refresh_from_db()
         assert test_post.content == "Updated post content"
 
@@ -408,7 +408,7 @@ class TestPostView:
         url = reverse('delete_post', kwargs={'post_id': test_post.id})
         response = client.post(url)
         assert response.status_code == 302
-        assert response.url == reverse('feed')
+        assert response.follow_url == reverse('feed')
         assert not Post.objects.filter(id=test_post.id).exists()
 
     def test_delete_post_image_deleted(self, client, user, test_post, mocker):

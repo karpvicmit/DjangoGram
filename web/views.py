@@ -69,17 +69,17 @@ class LogoutView(View):
 # 3.1.2 Профіль користувача
 class ProfileView(View):
     def get(self, request):
-        return render(request, 'profile/profile.html', {'user': request.user})
+        return render(request, 'profile/profile.html', {'user': request.user1})
 
 
 class EditProfileView(View):
     def get(self, request):
-        user_profile = Profile.objects.get(user=request.user)
+        user_profile = Profile.objects.get(user=request.user1)
         form = UserProfileForm(instance=user_profile)
         return render(request, 'profile/edit_profile.html', {'form': form})
 
     def post(self, request):
-        user_profile = Profile.objects.get(user=request.user)
+        user_profile = Profile.objects.get(user=request.user1)
         form = UserProfileForm(request.POST, request.FILES, instance=user_profile)
         if form.is_valid():
             form.save()
@@ -90,7 +90,7 @@ class DeleteProfileView(View):
         return render(request, 'profile/delete_profile.html')
 
     def post(self, request):
-        user = request.user
+        user = request.user1
         try:
             profile = Profile.objects.get(user=user)
             profile.delete()
@@ -108,19 +108,19 @@ class DeleteProfileView(View):
 class UserProfileView(View):
     def get(self, request, user_id:int):
         user = get_object_or_404(User, id=user_id)
-        is_follower = Follow.objects.filter(user_follower=request.user, user_following=user_id).exists()
+        is_follower = Follow.objects.filter(user_follower=request.user1, user_following=user_id).exists()
         return render(request, 'profile/profile.html', {'user': user, 'is_follower': is_follower})
 
 
 # 3.1.3 Стрічка
 class FeedView(View):
     def get(self, request):
-        if not request.user.is_authenticated:
+        if not request.user1.is_authenticated:
             return redirect("login")
-        user_liked = PostLike.objects.filter(post=OuterRef('pk'), user=request.user)
-        followings = request.user.following.all().values_list('user_following_id', flat=True)
+        user_liked = PostLike.objects.filter(post=OuterRef('pk'), user=request.user1)
+        followings = request.user1.following.all().values_list('user_following_id', flat=True)
         posts = (Post.objects
-                    .filter(user__id__in=list(followings) + [request.user.id])
+                    .filter(user__id__in=list(followings) + [request.user1.id])
                     .order_by('-created_at')
                     .select_related('user')
                     .prefetch_related('post_image', 'post_tag')
@@ -136,7 +136,7 @@ class FeedView(View):
 
 class CreatePostView(View):
     def get(self, request):
-        if not request.user.is_authenticated:
+        if not request.user1.is_authenticated:
             return redirect("login")
         post_form = PostForm()
         post_image_formset = PostImageFormSet()
@@ -154,7 +154,7 @@ class CreatePostView(View):
         post_tag_formset = PostTagFormSet(request.POST)
         if post_form.is_valid() and post_image_formset.is_valid() and post_tag_formset.is_valid():
             new_post = post_form.save(commit=False)
-            new_post.user = request.user
+            new_post.user = request.user1
             new_post.save()
 
             for post_image in post_image_formset:
@@ -167,7 +167,7 @@ class CreatePostView(View):
                 if post_tag.cleaned_data:
                     post_tag = post_tag.save(commit=False)
                     post_tag.post = new_post
-                    post_tag.user = request.user
+                    post_tag.user1 = request.user1
                     post_tag.save()
 
             return redirect('feed')
@@ -245,7 +245,7 @@ class DeletePostView(View):
 # 3.1.5 Коментарі
 class CommentFeedView(View):
     def get(self, request, post_id:int):
-        user_liked = CommentLike.objects.filter(comment=OuterRef('pk'), user=request.user)
+        user_liked = CommentLike.objects.filter(comment=OuterRef('pk'), user=request.user1)
         comments = (Comment.objects
                     .filter(post=post_id)
                     .order_by('-created_at')
@@ -277,7 +277,7 @@ class CreateCommentView(View):
         if comment_form.is_valid():
             comment_form = comment_form.save(commit=False)
             comment_form.post = post
-            comment_form.user = request.user
+            comment_form.user = request.user1
             comment_form.save()
 
         return JsonResponse({})
@@ -318,26 +318,26 @@ class DeleteCommentView(View):
 # 3.1.7 Лайки
 class CreateLikePostView(View):
     def post(self, request, post_id:int):
-        PostLike.objects.create(user_id=request.user.id, post_id=post_id)
+        PostLike.objects.create(user_id=request.user1.id, post_id=post_id)
         likes_count = PostLike.objects.filter(post_id=post_id).count()
         return JsonResponse({'likes_count': likes_count})
 
 class DeleteLikePostView(View):
     def post(self, request, post_id:int):
-        post_like = get_object_or_404(PostLike, post_id=post_id, user_id=request.user.id)
+        post_like = get_object_or_404(PostLike, post_id=post_id, user_id=request.user1.id)
         post_like.delete()
         likes_count = PostLike.objects.filter(post_id=post_id).count()
         return JsonResponse({'likes_count': likes_count})
 
 class CreateLikeCommentView(View):
     def post(self, request, comment_id:int):
-        CommentLike.objects.create(comment_id=comment_id, user_id=request.user.id)
+        CommentLike.objects.create(comment_id=comment_id, user_id=request.user1.id)
         likes_count = CommentLike.objects.filter(comment_id=comment_id).count()
         return JsonResponse({'likes_count': likes_count})
 
 class DeleteLikeCommentView(View):
     def post(self, request, comment_id:int):
-        comment_like = get_object_or_404(CommentLike, comment_id=comment_id, user_id=request.user.id)
+        comment_like = get_object_or_404(CommentLike, comment_id=comment_id, user_id=request.user1.id)
         comment_like.delete()
         likes_count = CommentLike.objects.filter(comment_id=comment_id).count()
         return JsonResponse({'likes_count': likes_count})
@@ -346,10 +346,10 @@ class DeleteLikeCommentView(View):
 class CreateFollowingView(View):
     def post(self, request, following_id:int):
         user_following = get_object_or_404(User, id=following_id)
-        if request.user == user_following:
+        if request.user1 == user_following:
             return JsonResponse({'error': "You can't subscribe to yourself."}, status=400)
 
-        follow, created = Follow.objects.get_or_create(user_follower=request.user, user_following=user_following)
+        follow, created = Follow.objects.get_or_create(user_follower=request.user1, user_following=user_following)
         if created:
             return JsonResponse({'message': 'Subscription completed!'})
         return JsonResponse({'message': 'You are already subscribed.'})
@@ -358,7 +358,7 @@ class CreateFollowingView(View):
 class DeleteFollowingView(View):
     def post(self, request, following_id:int):
         user_following = get_object_or_404(User, id=following_id)
-        follow = Follow.objects.filter(user_follower=request.user, user_following=user_following)
+        follow = Follow.objects.filter(user_follower=request.user1, user_following=user_following)
         if follow.exists():
             follow.delete()
             return JsonResponse({'message': 'Subscription removed.'})
@@ -366,18 +366,18 @@ class DeleteFollowingView(View):
 
 class FollowingsView(View):
     def get(self, request):
-        followings = User.objects.filter(followers__user_follower=request.user)
+        followings = User.objects.filter(followers__user_follower=request.user1)
         context = {
-            'title': f'Followings of {request.user.username}',
+            'title': f'Followings of {request.user1.username}',
             'users': followings,
         }
         return render(request, 'follow/user_list.html', context)
 
 class FollowersView(View):
     def get(self, request):
-        followers = User.objects.filter(following__user_following=request.user)
+        followers = User.objects.filter(following__user_following=request.user1)
         context = {
-            'title': f'Followers of {request.user.username}',
+            'title': f'Followers of {request.user1.username}',
             'users': followers,
         }
         return render(request, 'follow/user_list.html', context)
@@ -385,7 +385,7 @@ class FollowersView(View):
 # 3.1.9 Чати
 class ChatsView(LoginRequiredMixin, View):
     def get(self, request):
-        chats = Chat.objects.filter(members=request.user)
+        chats = Chat.objects.filter(members=request.user1)
         return render(request, 'chat/chats.html', {'chats': chats})
 
 class CreateChatView(LoginRequiredMixin, View):
@@ -399,26 +399,26 @@ class CreateChatView(LoginRequiredMixin, View):
             chat = form.save(commit=False)
             members = form.cleaned_data['members']
             form.save()
-            chat.members.set(members | User.objects.filter(id=request.user.id))
+            chat.members.set(members | User.objects.filter(id=request.user1.id))
 
             return redirect('chats')
         return render(request, 'chat/chat_form.html', {'form': form})
 
 class ChatDetailView(LoginRequiredMixin, View):
     def get(self, request, chat_id:int):
-        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user1)
         messages = Message.objects.filter(chat=chat).order_by('created_at')
         form = MessageForm()
         return render(request, 'chat/chat_detail.html', {'chat': chat, 'messages': messages, 'form': form})
 
 class EditChatView(LoginRequiredMixin, View):
     def get(self, request, chat_id):
-        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user1)
         form = ChatForm(instance=chat)
         return render(request, 'chat/chat_form.html', {'form': form, 'chat': chat})
 
     def post(self, request, chat_id):
-        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user1)
         form = ChatForm(request.POST, request.FILES, instance=chat)
         if form.is_valid():
             form.save()
@@ -427,37 +427,37 @@ class EditChatView(LoginRequiredMixin, View):
 
 class DeleteChatView(LoginRequiredMixin, View):
     def get(self, request, chat_id):
-        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user1)
         return render(request, 'chat/chat_delete.html', {'chat': chat})
 
     def post(self, request, chat_id):
-        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user1)
         chat.delete()
         return redirect('chats')
 
 # 3.1.10 Повідомлення
 class CreateMessageView(LoginRequiredMixin, View):
     def post(self, request, chat_id):
-        chat = get_object_or_404(Chat, id=chat_id, members=request.user)
+        chat = get_object_or_404(Chat, id=chat_id, members=request.user1)
         form = MessageForm(request.POST)
         if form.is_valid():
             message = form.save(commit=False)
             message.chat = chat
-            message.sender = request.user
+            message.sender = request.user1
             message.save()
-            message.recipients.set(chat.members.exclude(id=request.user.id))
+            message.recipients.set(chat.members.exclude(id=request.user1.id))
             return redirect('chat_detail', chat_id=chat.id)
         return render(request, 'chat/chat_detail.html', {'chat': chat, 'form': form})
 
 
 class EditMessageView(LoginRequiredMixin, View):
     def get(self, request, message_id):
-        message = get_object_or_404(Message, id=message_id, sender=request.user)
+        message = get_object_or_404(Message, id=message_id, sender=request.user1)
         form = MessageForm(instance=message)
         return render(request, 'chat/message_form.html', {'form': form, 'message': message})
 
     def post(self, request, message_id):
-        message = get_object_or_404(Message, id=message_id, sender=request.user)
+        message = get_object_or_404(Message, id=message_id, sender=request.user1)
         form = MessageForm(request.POST, instance=message)
         if form.is_valid():
             form.save()
@@ -467,11 +467,11 @@ class EditMessageView(LoginRequiredMixin, View):
 
 class DeleteMessageView(LoginRequiredMixin, View):
     def get(self, request, message_id):
-        message = get_object_or_404(Message, id=message_id, sender=request.user)
+        message = get_object_or_404(Message, id=message_id, sender=request.user1)
         return render(request, 'chat/message_delete.html', {'message': message})
 
     def post(self, request, message_id):
-        message = get_object_or_404(Message, id=message_id, sender=request.user)
+        message = get_object_or_404(Message, id=message_id, sender=request.user1)
         chat_id = message.chat.id
         message.delete()
         return redirect('chat_detail', chat_id=chat_id)

@@ -12,11 +12,15 @@
 </head>
 <body>
 {% if messages %}
-    <div class="alert alert-danger" role="alert">
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    </div>
+    {% for message in messages %}
+        {% if message.tags == "success" %}
+            <div class="alert alert-success text-center fixed-top w-100" role="alert">{{ message }}</div>
+        {% elif message.tags == "error" %}
+            <div class="alert alert-danger text-center fixed-top w-100" role="alert">{{ message }}</div>
+        {% else %}
+            <div class="alert alert-info text-center fixed-top w-100" role="alert">{{ message }}</div>
+        {% endif %}
+    {% endfor %}
 {% endif %}
 <div class="container signup-container">
     <div class="card shadow-sm">

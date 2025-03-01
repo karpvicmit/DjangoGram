@@ -64,7 +64,7 @@ class TestLoginView:
         """Check if login page is accessible."""
         response = client.get(reverse("login"))
         assert response.status_code == 200
-        assert "registration/login.html" in [t.name for t in response.templates]
+        assert "login.html" in [t.name for t in response.templates]
 
     def test_successful_login(self, client, user):
         """Verify that a user can log in successfully."""

@@ -38,7 +38,7 @@ class SignupView(View, RenderFormMixin):
         return self.render(request, form)
 
 class LoginView(View, RenderFormMixin):
-    template = 'registration/login.html'
+    template = 'login.html'
 
     def get(self, request):
         return self.render(request, AuthenticationForm())

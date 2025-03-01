@@ -4,13 +4,27 @@ from core.models import User, Profile, Post, PostImage, PostTag, Comment, Messag
 from django.forms import inlineformset_factory
 
 class UserForm(UserCreationForm):
-    email = forms.EmailField(required=True, help_text="Required. Enter a valid email address.")
-    first_name = forms.CharField(required=True, max_length=100)
-    last_name = forms.CharField(required=True, max_length=100)
+    username = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control', 'aria-label': 'Username'}),
+                               required=True)
+    email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control', 'aria-label': 'Email'}),
+                             required=True,
+                             help_text="Required. Enter a valid email address.")
+    first_name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control', 'aria-label': 'First Name'}),
+                                 required=True,
+                                 max_length=100)
+    last_name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control', 'aria-label': 'Last Name'}),
+                                required=True,
+                                max_length=100)
+
+    password1 = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control', 'aria-label': 'Password'}))
+
+    password2 = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control', 'aria-label': 'Confirm Password'}))
+
+    avatar = forms.ImageField(widget=forms.FileInput(attrs={'class': 'form-control-file d-none'}),
+                              required=False)
+
     bio = forms.CharField(widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'About you'}),
                           required=False)
-    avatar = forms.ImageField(widget=forms.FileInput(attrs={'class': 'form-control'}),
-                              required=False)
 
     class Meta:
         model = User
@@ -20,16 +34,14 @@ class UserForm(UserCreationForm):
             user = super().save(commit=False)
             user.email = self.cleaned_data["email"]
             user.is_active = True
-            user.set_password(self.cleaned_data["password1"])  # Хешируем пароль
+            user.set_password(self.cleaned_data["password1"])
 
             if commit:
                 user.save()
-
-                # Checking the existence of a profile
-                profile, created = Profile.objects.get_or_create(
+                Profile.objects.get_or_create(
                     user=user,
                     defaults={
-                        'full_name': f'{self.cleaned_data["first_name"]} {self.cleaned_data["last_name"]}',
+                        'full_name': user.get_full_name(),
                         'bio': self.cleaned_data["bio"],
                         'avatar': self.cleaned_data["avatar"]
                     }
@@ -37,12 +49,18 @@ class UserForm(UserCreationForm):
             return user
 
 class UserProfileForm(forms.ModelForm):
+    username = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control', 'aria-label': 'Username'}),
+                               required=True)
+    email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control', 'aria-label': 'Email'}),
+                             required=True,
+                             help_text="Required. Enter a valid email address.")
     class Meta:
         model = Profile
-        fields = ['avatar', 'bio', 'full_name']
+        fields = ["username", "email", "avatar", "bio", "full_name"]
         widgets = {
             'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'About you'}),
             'full_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your full name'}),
+            'avatar': forms.FileInput(attrs={'class': 'form-control-file d-none'})
         }
 
 class PostForm(forms.ModelForm):

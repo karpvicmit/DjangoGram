@@ -21,7 +21,7 @@ class RenderFormMixin:
 # 3.1.1 Реєстрація та аутентифікація
 
 class SignupView(View, RenderFormMixin):
-    template = 'registration/signup.html'
+    template = 'signup.html'
 
     def get(self, request):
         return self.render(request, UserForm())

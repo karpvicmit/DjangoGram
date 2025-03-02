@@ -15,12 +15,12 @@
         <div class="container mt-3 align-items-left">
             {% csrf_token %}
 
-                {% if request.user != user %}
+                {% if request.user != profile.user %}
                 <input type="checkbox"
                        class="btn-check"
                        onchange="changeSubscribe(this)"
                        id="subscribe-btn"
-                       data-following-id="{{ user.id }}"
+                       data-following-id="{{ profile.user.id }}"
                        data-token="{{ csrf_token }}"
                        {% if is_follower %}checked{% endif %}
                        autocomplete="off">
@@ -34,11 +34,11 @@
             <div class="container profile-container">
                 <div class="card shadow-sm">
                     <div class="card-body">
-                        <h3 class="text-center mb-4">Profile: {{ user }}</h3>
+                        <h3 class="text-center mb-4">Profile: {{ profile.user.username }}</h3>
                         <div class="mb-3">
                             <img id="avatar-preview"
-                                 {% if user.profile.avatar %}
-                                 src="{{ user.profile.avatar.url }}"
+                                 {% if profile.avatar %}
+                                 src="{{ profile.avatar.url }}"
                                  {% else %}
                                  src="{% static 'images/avatar_default.png' %}"
                                  {% endif %}

@@ -30,25 +30,32 @@ class UserForm(UserCreationForm):
         model = User
         fields = ("username", "email", "password1", "password2", "first_name", "last_name", "bio", "avatar")
 
-        def save(self, commit=True):
-            user = super().save(commit=False)
-            user.email = self.cleaned_data["email"]
-            user.is_active = True
-            user.set_password(self.cleaned_data["password1"])
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.email = self.cleaned_data["email"]
+        user.is_active = True
+        user.set_password(self.cleaned_data["password1"])
 
-            if commit:
-                user.save()
-                Profile.objects.get_or_create(
-                    user=user,
-                    defaults={
-                        'full_name': user.get_full_name(),
-                        'bio': self.cleaned_data["bio"],
-                        'avatar': self.cleaned_data["avatar"]
-                    }
-                )
-            return user
+        if commit:
+            user.save()
+            Profile.objects.get_or_create(
+                user=user,
+                defaults={
+                    'full_name': user.get_full_name(),
+                    'bio': self.cleaned_data["bio"],
+                    'avatar': self.cleaned_data["avatar"]
+                }
+            )
+        return user
 
 class UserProfileForm(forms.ModelForm):
+
+    def __init__(self, *args, readonly=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if readonly:
+            for field in self.fields.values():
+                field.widget.attrs['readonly'] = 'readonly'
+
     username = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control', 'aria-label': 'Username'}),
                                required=True)
     email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control', 'aria-label': 'Email'}),
@@ -62,6 +69,24 @@ class UserProfileForm(forms.ModelForm):
             'full_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your full name'}),
             'avatar': forms.FileInput(attrs={'class': 'form-control-file d-none'})
         }
+
+    def save(self, commit=True):
+        profile = super().save(commit=False)
+        user = profile.user
+        user.email = self.cleaned_data["email"]
+        full_name = self.cleaned_data["full_name"]
+        if full_name:
+            name_parts = full_name.split(maxsplit=1)
+            user.first_name = name_parts[0]
+            user.last_name = name_parts[1] if len(name_parts) > 1 else ""
+        user.save()
+        profile.full_name = full_name
+        profile.bio = self.cleaned_data["bio"]
+        profile.avatar = self.cleaned_data["avatar"]
+        if commit:
+            profile.save()
+        return profile
+
 
 class PostForm(forms.ModelForm):
     class Meta:

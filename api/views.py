@@ -20,7 +20,7 @@ class RootAPI(APIView):
             "version": "v1",
         })
 
-# 3.2.1 Реєстрація та аутентифікація
+# 3.2.1 Signup, Login, Logout
 class SignupView(APIView):
     queryset = User.objects.all()
     permission_classes = [AllowAny]
@@ -66,7 +66,7 @@ class LogoutView(APIView):
             return Response({"error": "Invalid token."}, status=status.HTTP_400_BAD_REQUEST)
 
 
-# 3.2.2 Профіль користувача
+# 3.2.2 Profile
 class ProfileView(APIView):
     def get(self, request, user_id: int):
         profile = get_object_or_404(Profile, user_id=user_id)
@@ -76,6 +76,10 @@ class ProfileView(APIView):
     def post(self, request, user_id: int):
         data = request.data.copy()
         data["user"] = user_id
+        if data['full_name'] == '':
+            user = request.user
+            data['full_name'] = user.get_full_name()
+
         serializer = ProfileSerializer(data=data)
 
         if serializer.is_valid():
@@ -97,7 +101,7 @@ class ProfileView(APIView):
         profile.delete()
         return Response({"message": "Profile deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
-# 3.2.4 Пости
+# 3.2.4 Posts
 class PostListView(APIView):
     def get(self, request, user_id: int):
         posts = Post.objects.filter(user_id=user_id).prefetch_related('post_image')
@@ -144,7 +148,7 @@ class PostDetailView(APIView):
         return Response({"message": "Post deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
 
-# 3.2.5 Коментарі
+# 3.2.5 Comments
 class CommentListView(APIView):
     def get(self, request, post_id: int):
         comments = Comment.objects.filter(post_id=post_id)
@@ -182,7 +186,7 @@ class CommentDetailView(APIView):
         comment.delete()
         return Response({"message": "Comment deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
-# 3.2.6 Теги
+# 3.2.6 Tags
 class PostTagListView(APIView):
     def get(self, request, post_id: int):
         post = get_object_or_404(Post, id=post_id)
@@ -258,7 +262,7 @@ class CommentTagDetailView(APIView):
         tag.delete()
         return Response({"message": "Tag deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
-# 3.2.7 Лайки
+# 3.2.7 Likes
 class PostLikeView(APIView):
     def get(self, request, post_id: int):
         likes = PostLike.objects.filter(post_id=post_id)
@@ -311,7 +315,7 @@ class CommentLikeView(APIView):
         like.delete()
         return Response({"message": "Like removed successfully."}, status=status.HTTP_204_NO_CONTENT)
 
-# 3.2.8 Підписка
+# 3.2.8 Follow
 class FollowView(APIView):
     def post(self, request, following_id: int):
         user_id = request.user.id
@@ -347,7 +351,7 @@ class FollowersView(APIView):
         serializer = FollowerSerializer(follows, many=True)
         return Response(serializer.data)
 
-# 3.1.9 Чати
+# 3.1.9 Chats
 class ChatListCreateView(APIView):
     def get(self, request):
         user_id = request.user.id
@@ -382,7 +386,7 @@ class ChatUpdateDeleteView(APIView):
         chat.delete()
         return Response({"message": "Chat deleted successfully."}, status=status.HTTP_204_NO_CONTENT)
 
-# 3.2.10 Повідомлення
+# 3.2.10 Messages
 class MessageListCreateView(APIView):
     def get(self, request, chat_id: int):
         user_id = request.user.id

@@ -18,7 +18,7 @@ class RenderFormMixin:
         return render(request, self.template, {'form': form})
 
 
-# 3.1.1 Реєстрація та аутентифікація
+# 3.1.1 Signup, Login, Logout
 
 class SignupView(View, RenderFormMixin):
     template = 'signup.html'
@@ -66,17 +66,40 @@ class LogoutView(View):
         logout(request)
         return redirect('login')
 
-# 3.1.2 Профіль користувача
+# 3.1.2 Profile
 class ProfileView(View):
     def get(self, request):
-        return render(request, 'profile/profile.html', {'user': request.user})
+        profile = Profile.objects.get(user=request.user)
+        form = UserProfileForm(
+            instance=profile,
+            initial={
+                "username": request.user.username,
+                "email": request.user.email,
+            },
+            readonly=True
+        )
+        context = {
+            'profile': profile,
+            'form': form,
+        }
+        return render(request, 'profile/profile.html', context)
 
 
 class EditProfileView(View):
     def get(self, request):
-        user_profile = Profile.objects.get(user=request.user)
-        form = UserProfileForm(instance=user_profile)
-        return render(request, 'profile/edit_profile.html', {'form': form})
+        profile = Profile.objects.get(user=request.user)
+        form = UserProfileForm(
+            instance=profile,
+            initial={
+                "username": request.user.username,
+                "email": request.user.email,
+            }
+        )
+        context = {
+            'profile': profile,
+            'form': form,
+        }
+        return render(request, 'profile/edit_profile.html', context)
 
     def post(self, request):
         user_profile = Profile.objects.get(user=request.user)
@@ -84,6 +107,7 @@ class EditProfileView(View):
         if form.is_valid():
             form.save()
             return redirect('profile')
+        return render(request, 'profile/edit_profile.html', {'form': form})
 
 class DeleteProfileView(View):
     def get(self, request):
@@ -112,7 +136,7 @@ class UserProfileView(View):
         return render(request, 'profile/profile.html', {'user': user, 'is_follower': is_follower})
 
 
-# 3.1.3 Стрічка
+# 3.1.3 Feed
 class FeedView(View):
     def get(self, request):
         if not request.user.is_authenticated:
@@ -132,7 +156,7 @@ class FeedView(View):
 
         return render(request, 'feed.html', {'posts': posts})
 
-# 3.1.4 Пости
+# 3.1.4 Posts
 
 class CreatePostView(View):
     def get(self, request):
@@ -228,7 +252,7 @@ class EditPostView(View):
         return render(request, 'post/edit_post.html', context)
 
 class DeletePostView(View):
-    def get(self, request, post_id:int):
+    def get(self, request):
         return render(request, 'post/delete_post.html')
 
     def post(self, request, post_id:int):
@@ -242,7 +266,7 @@ class DeletePostView(View):
             default_storage.delete(instance.image_url.path)
 
 
-# 3.1.5 Коментарі
+# 3.1.5 Comments
 class CommentFeedView(View):
     def get(self, request, post_id:int):
         user_liked = CommentLike.objects.filter(comment=OuterRef('pk'), user=request.user)
@@ -315,7 +339,7 @@ class DeleteCommentView(View):
         comment.delete()
         return redirect('comments', post_id=post_id )
 
-# 3.1.7 Лайки
+# 3.1.7 Likes
 class CreateLikePostView(View):
     def post(self, request, post_id:int):
         PostLike.objects.create(user_id=request.user.id, post_id=post_id)
@@ -342,7 +366,7 @@ class DeleteLikeCommentView(View):
         likes_count = CommentLike.objects.filter(comment_id=comment_id).count()
         return JsonResponse({'likes_count': likes_count})
 
-# 3.1.8 Підписка
+# 3.1.8 Follow
 class CreateFollowingView(View):
     def post(self, request, following_id:int):
         user_following = get_object_or_404(User, id=following_id)
@@ -382,7 +406,7 @@ class FollowersView(View):
         }
         return render(request, 'follow/user_list.html', context)
 
-# 3.1.9 Чати
+# 3.1.9 Chats
 class ChatsView(LoginRequiredMixin, View):
     def get(self, request):
         chats = Chat.objects.filter(members=request.user)
@@ -435,7 +459,7 @@ class DeleteChatView(LoginRequiredMixin, View):
         chat.delete()
         return redirect('chats')
 
-# 3.1.10 Повідомлення
+# 3.1.10 Messages
 class CreateMessageView(LoginRequiredMixin, View):
     def post(self, request, chat_id):
         chat = get_object_or_404(Chat, id=chat_id, members=request.user)

@@ -1,4 +1,7 @@
 import pytest
+import io
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APIClient
 from django.urls import reverse
@@ -6,6 +9,12 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from core.models import User, Profile, Post, PostImage, Comment, PostTag, CommentTag, PostLike, CommentLike, Follow, \
     Chat, Message
 
+def generate_image_file(name="test.jpg", format="JPEG"):
+    img = Image.new("RGB", (100, 100), color=(255, 0, 0))
+    img_io = io.BytesIO()
+    img.save(img_io, format=format)
+    img_io.seek(0)
+    return SimpleUploadedFile(name, img_io.read(), content_type=f"image/{format.lower()}")
 
 @pytest.mark.django_db
 class TestSignupView:
@@ -25,8 +34,8 @@ class TestSignupView:
             'username': 'test_user',
             'email': 'test_user@example.com',
             'password': 'password123',
-            'first_name': 'Test',
-            'last_name': 'User'
+            'first_name': 'John',
+            'last_name': 'Doe',
         }
 
         # Make a POST request to the signup view
@@ -307,6 +316,17 @@ class TestProfileView:
         assert response.status_code == status.HTTP_200_OK
         assert response.data["user"] == user.id
         assert response.data["full_name"] == "John Doe"
+
+    def test_create_profile(self, client, user, url, headers):
+        data = {
+            "full_name": "John Doe",
+            "bio": "Something what I need to say",
+        }
+        response = client.post(url, data, format="json", **headers)
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["message"] == "Profile created successfully."
+        assert Profile.objects.filter(user=user).exists()
 
 
     def test_update_profile(self, client, url, profile, headers):

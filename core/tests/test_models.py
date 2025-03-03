@@ -9,10 +9,10 @@ def test_user_creation():
 
 @pytest.mark.django_db
 def test_profile_creation():
-    user = User.objects.create_user(username='testuser', password='testpass', first_name='Test', last_name='User')
-    profile = Profile.objects.get(user=user)
+    user = User.objects.create_user(username='testuser', password='testpass', first_name='John', last_name='Doe')
+    profile = Profile.objects.create(user=user, full_name=user.get_full_name())
     assert profile.user == user
-    assert profile.full_name == 'Test User'
+    assert profile.full_name == 'John Doe'
     assert profile.bio == ''
 
 @pytest.mark.django_db

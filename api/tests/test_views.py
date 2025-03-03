@@ -302,7 +302,7 @@ class TestProfileView:
 
     @pytest.fixture
     def profile(self, user):
-        return Profile.objects.get(user=user)
+        return Profile.objects.create(user=user, full_name=user.get_full_name())
 
     @pytest.fixture
     def headers(self, user):
@@ -311,7 +311,7 @@ class TestProfileView:
         return {'HTTP_AUTHORIZATION': f'Bearer {access_token}'}
 
 
-    def test_get_profile(self, client, user, url, headers):
+    def test_get_profile(self, client, user, profile, url, headers):
         response = client.get(url, **headers)
         assert response.status_code == status.HTTP_200_OK
         assert response.data["user"] == user.id

@@ -103,7 +103,12 @@ class EditProfileView(View):
 
     def post(self, request):
         user_profile = Profile.objects.get(user=request.user)
-        form = UserProfileForm(request.POST, request.FILES, instance=user_profile)
+        form = UserProfileForm(request.POST, request.FILES,
+                               instance=user_profile,
+                               initial={
+                                    "username": request.user.username,
+                                    "email": request.user.email,
+                                })
         if form.is_valid():
             form.save()
             return redirect('profile')
@@ -252,7 +257,7 @@ class EditPostView(View):
         return render(request, 'post/edit_post.html', context)
 
 class DeletePostView(View):
-    def get(self, request):
+    def get(self, request, post_id:int):
         return render(request, 'post/delete_post.html')
 
     def post(self, request, post_id:int):

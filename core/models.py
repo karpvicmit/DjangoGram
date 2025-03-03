@@ -7,8 +7,8 @@ class User(AbstractUser):
 class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
     full_name = models.CharField(max_length=100, blank=True)
-    bio = models.TextField(blank=True, null=True, max_length=1000)
-    avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
+    bio = models.TextField(blank=True, max_length=1000)
+    avatar = models.ImageField(upload_to='avatars/', blank=True)
 
 class Post(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)

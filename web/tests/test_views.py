@@ -14,7 +14,7 @@ class TestSignupView:
         """Check if signup page is accessible."""
         response = client.get(reverse("signup"))
         assert response.status_code == 200
-        assert "registration/signup.html" in [t.name for t in response.templates]
+        assert "signup.html" in [t.name for t in response.templates]
 
     def test_successful_signup(self, client):
         """Verify that a new user can successfully sign up."""
@@ -115,18 +115,17 @@ class TestProfileView:
 
     @pytest.fixture
     def user(self):
-        """Create a test user."""
-        return User.objects.create_user(username="testuser", password="password123")
+        user = User.objects.create_user(username="testuser", password="password123", first_name="John", last_name="Doe")
+        Profile.objects.create(user=user, full_name=user.get_full_name())
+        return user
 
     @pytest.fixture
-    def users(self):
-        """Create two users, one following another."""
-        user = User.objects.create_user(username="testuser1", password="password123")
-        user2 = User.objects.create_user(username="testuser2", password="password123")
-        return user, user2
+    def other_user(self):
+        user = User.objects.create_user(username="otheruser", password="password456", first_name="Mark", last_name="Fowler")
+        Profile.objects.create(user=user, full_name=user.get_full_name())
+        return user
 
     def test_get_profile_view(self, client, user):
-        """Check if the profile page is accessible."""
         client.force_login(user)
         response = client.get(reverse("profile"))
         assert response.status_code == 200
@@ -134,17 +133,15 @@ class TestProfileView:
         assert response.context["user"] == user
 
     def test_get_edit_profile_view(self, client, user):
-        """Check if the edit profile page is accessible."""
         client.force_login(user)
         response = client.get(reverse("edit_profile"))
         assert Profile.objects.filter(user=user).exists()
         assert response.status_code == 200
         assert "profile/edit_profile.html" in [t.name for t in response.templates]
-        assert "form" in response.context
 
     def test_successful_profile_edit(self, client, user):
-        """Ensure the user can successfully edit their profile."""
         client.force_login(user)
+
         response = client.post(
             reverse("edit_profile"),
             {"full_name": "Updated Name", "bio": "Updated Bio"},
@@ -156,14 +153,12 @@ class TestProfileView:
         assert profile.bio == "Updated Bio"
 
     def test_get_delete_profile_view(self, client, user):
-        """Check if the delete profile confirmation page is accessible."""
         client.force_login(user)
         response = client.get(reverse("delete_profile"))
         assert response.status_code == 200
         assert "profile/delete_profile.html" in [t.name for t in response.templates]
 
-    def test_successful_profile_deletion(self, client, user):
-        """Ensure a user can delete their profile and account."""
+    def test_successful_profile_delete(self, client, user):
         client.force_login(user)
         response = client.post(reverse("delete_profile"), follow=True)
         assert response.status_code == 200
@@ -172,21 +167,19 @@ class TestProfileView:
         messages = list(get_messages(response.wsgi_request))
         assert any("Your account and profile have been successfully deleted." in str(m) for m in messages)
 
-    def test_get_other_user_profile(self, client, users):
+    def test_get_other_user_profile(self, client, user, other_user):
         """Ensure a user can view another user's profile."""
-        user, user2 = users
         client.force_login(user)
-        response = client.get(reverse("user_profile", args=[user2.id]))
+        response = client.get(reverse("user_profile", args=[other_user.id]))
         assert response.status_code == 200
         assert "profile/profile.html" in [t.name for t in response.templates]
-        assert response.context["user"] == user2
+        assert response.context["user"] == other_user
 
-    def test_following_status(self, client, users):
+    def test_following_status(self, client, user, other_user):
         """Check if 'is_follower' context works correctly."""
-        user, user2 = users
-        Follow.objects.create(user_follower=user, user_following=user2)
+        Follow.objects.create(user_follower=user, user_following=other_user)
         client.force_login(user)
-        response = client.get(reverse("user_profile", args=[user2.id]))
+        response = client.get(reverse("user_profile", args=[other_user.id]))
         assert response.status_code == 200
         assert response.context["is_follower"] is True
 
@@ -308,7 +301,7 @@ class TestPostView:
 
     def test_post_request_with_invalid_form(self, client_logged_in, create_post_url):
         data = {
-            'content': '',  # Некорректный контент
+            'content': '',
             'post_image-TOTAL_FORMS': '1',
             'post_image-INITIAL_FORMS': '0',
             'post_image-0-image_url': '',

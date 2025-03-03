@@ -56,11 +56,8 @@ class UserProfileForm(forms.ModelForm):
             for field in self.fields.values():
                 field.widget.attrs['readonly'] = 'readonly'
 
-    username = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control', 'aria-label': 'Username'}),
-                               required=True)
-    email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control', 'aria-label': 'Email'}),
-                             required=True,
-                             help_text="Required. Enter a valid email address.")
+    username = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control', 'aria-label': 'Username'}), required=False,)
+    email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control', 'aria-label': 'Email'}), required=False,)
     class Meta:
         model = Profile
         fields = ["username", "email", "avatar", "bio", "full_name"]

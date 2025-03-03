@@ -97,7 +97,9 @@ class TestUserProfileForm:
 
     @pytest.fixture
     def user(self):
-        return User.objects.create_user(username="testuser", password="SuperSecurePass123")
+        user = User.objects.create_user(username="testuser", password="SuperSecurePass123", first_name="John", last_name="Doe")
+        Profile.objects.create(user=user, full_name=user.get_full_name())
+        return user
 
     def test_user_profile_form_valid(self):
         """The form is valid if the data is correct."""
@@ -151,11 +153,15 @@ class TestUserProfileForm:
 
     def test_user_profile_form_save(self, user):
         """Successfully saved profile."""
+        profile = Profile.objects.get(user=user)  # Получаем связанный профиль
+
         form_data = {
             "bio": "Test bio",
-            "full_name": "John Doe"
+            "full_name": "John Doe",
+            "email": user.email,  # Добавляем email, если он обязателен
+            "username": user.username,  # Добавляем username, если он обязателен
         }
-        form = UserProfileForm(data=form_data)
+        form = UserProfileForm(data=form_data, instance=profile)
         assert form.is_valid()
 
         profile = form.save(commit=False)

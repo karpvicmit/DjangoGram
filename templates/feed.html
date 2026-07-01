@@ -1,0 +1,123 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feed</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}">
+</head>
+<body>
+
+    <div class="container mt-5">
+        {% for post in posts %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3>Post #{{ post.id }}</h3>
+                    <strong>{{ post.user.email }}</strong> — {{ post.created_at|date:"d M Y H:i" }}
+                </div>
+                <div class="card-body">
+                    <div id="post-{{ post.id }}-images" class="carousel slide">
+                        <div class="carousel-inner">
+                            {% for image in post.post_image.all %}
+                                <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                                    <img src="{{ image.image_url.url }}" class="d-block w-100" alt="Image">
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <button class="carousel-control-prev" type="button" data-bs-target="#post-{{ post.id }}-images" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Previous</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#post-{{ post.id }}-images" data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Next</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-footer">
+
+                    <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#post-{{ post.id }}-description" aria-expanded="false" aria-controls="post-description">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-pencil-fill" viewBox="0 0 16 16">
+                          <path d="M12.854.146a.5.5 0 0 0-.707 0L10.5 1.793 14.207 5.5l1.647-1.646a.5.5 0 0 0 0-.708zm.646 6.061L9.793 2.5 3.293 9H3.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.207zm-7.468 7.468A.5.5 0 0 1 6 13.5V13h-.5a.5.5 0 0 1-.5-.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.5-.5V10h-.5a.5.5 0 0 1-.175-.032l-.179.178a.5.5 0 0 0-.11.168l-2 5a.5.5 0 0 0 .65.65l5-2a.5.5 0 0 0 .168-.11z"/>
+                        </svg>
+                        Description
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-primary"
+                            onclick="showComment(this)"
+                            data-bs-toggle="modal"
+                            data-bs-target="#comment-feed-modal"
+                            data-url="/posts/{{ post.id }}/comments/"
+                            data-token="{{ csrf_token }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-people-fill" viewBox="0 0 16 16">
+                          <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/>
+                        </svg>
+                        Comments
+                    </button>
+
+                    <input type="checkbox"
+                           class="btn-check like"
+                           onchange="changeLike(this)"
+                           id="posts-{{ post.id }}-like"
+                           data-item-name="posts"
+                           data-item-id="{{ post.id }}"
+                           data-token="{{ csrf_token }}"
+                           {% if post.user_like %}checked{% endif %}
+                           autocomplete="off">
+                    <label class="btn btn-outline-danger" for="posts-{{ post.id }}-like">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-heart-fill" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
+                        </svg>
+                        <span id="posts-{{ post.id }}-like-count" class="badge text-bg-light">{{ post.likes_count }}</span>
+                    </label>
+
+                    <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-tags-fill" viewBox="0 0 16 16">
+                          <path d="M2 2a1 1 0 0 1 1-1h4.586a1 1 0 0 1 .707.293l7 7a1 1 0 0 1 0 1.414l-4.586 4.586a1 1 0 0 1-1.414 0l-7-7A1 1 0 0 1 2 6.586zm3.5 4a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"/>
+                          <path d="M1.293 7.793A1 1 0 0 1 1 7.086V2a1 1 0 0 0-1 1v4.586a1 1 0 0 0 .293.707l7 7a1 1 0 0 0 1.414 0l.043-.043z"/>
+                        </svg>
+                        Tags
+                    </button>
+
+                    {% if post.user == user %}
+                        <a class="btn btn-warning" href="{% url 'edit_post' post_id=post.id %}" role="button">Edit</a>
+                    {% endif %}
+
+                    <ul class="dropdown-menu">
+                        {% for tag in post.post_tag.all %}
+                            <li><a class="dropdown-item" href="#">{{ tag.name }}</a></li>
+                        {% endfor %}
+                    </ul>
+
+                    <div class="collapse" id="post-{{ post.id }}-description">
+                        <div class="card card-body">
+                            {{ post.content }}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="modal fade" id="comment-feed-modal" tabindex="-1" aria-labelledby="comment feed" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="comment-form-modal" tabindex="-1" aria-labelledby="comment form" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/feed.js' %}"></script>
+</body>
+</html>

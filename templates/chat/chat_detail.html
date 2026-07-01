@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+    <div class="container">
+        <h2>{% if chat.name %}{{ chat.name }}{% else %}Chat #{{ chat.id }}{% endif %}</h2>
+
+        <div class="chat-box border p-3 mb-3" style="height: 300px; overflow-y: scroll;">
+            {% for message in messages %}
+                <div class="message {% if message.sender == request.user %}text-end{% endif %}">
+                    <p><strong>{{ message.sender.username }}</strong>: {{ message.content }}</p>
+                    <small>{{ message.created_at }}</small>
+
+                    {% if message.sender == request.user %}
+                        <a href="{% url 'edit_message' message.id %}" class="btn btn-sm btn-warning">Edit</a>
+                        <a href="{% url 'delete_message' message.id %}" class="btn btn-sm btn-danger">Delete</a>
+                    {% endif %}
+                </div>
+                <hr>
+            {% endfor %}
+        </div>
+
+        <form method="POST" action="{% url 'create_message' chat.id %}">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+
+        <a href="{% url 'chats' %}" class="btn btn-secondary mt-3">Back</a>
+    </div>
+
+</body>
+</html>

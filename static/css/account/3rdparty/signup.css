@@ -1,0 +1,7 @@
+form input {
+    border-radius: 8px;
+    padding: 10px;
+}
+form .text-danger {
+    font-size: 0.875rem;
+}

@@ -1,0 +1,17 @@
+{% block content %}
+<div class="container">
+    <h2>Delete message</h2>
+    <p>Are you sure that you want to delete this message?</p>
+    
+    <blockquote class="blockquote">
+        <p>{{ message.content }}</p>
+        <footer class="blockquote-footer">{{ message.sender.username }} - {{ message.created_at }}</footer>
+    </blockquote>
+
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a href="{% url 'chat_detail' message.chat.id %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

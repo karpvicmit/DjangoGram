@@ -1,0 +1,11 @@
+<div class="container">
+    <h2>{% if chat %}Edit Chat #{{ chat.id }}{% else %}Create new Chat{% endif %}</h2>
+
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+
+        <button type="submit" class="btn btn-success">Save</button>
+        <a href="{% url 'chats' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>

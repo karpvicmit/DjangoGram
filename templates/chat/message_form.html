@@ -1,0 +1,13 @@
+{% block content %}
+<div class="container">
+    <h2>Edit message</h2>
+    
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        
+        <button type="submit" class="btn btn-success">Save</button>
+        <a href="{% url 'chat_detail' message.chat.id %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

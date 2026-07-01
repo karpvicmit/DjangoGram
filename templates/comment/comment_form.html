@@ -1,0 +1,30 @@
+
+<div class="modal-header">
+    <h1 class="modal-title fs-5">Comment for Post #{{ post_id }}</h1>
+    <button type="button"
+            class="btn-close back-to-comment-feed"
+            onclick="showComment(this)"
+            data-url="/posts/{{ post_id }}/comments/"
+            data-bs-toggle="modal"
+            data-bs-target="#comment-feed-modal"
+            data-token="{{ csrf_token }}"
+            aria-label="Close">
+    </button>
+</div>
+
+<div class="modal-body container">
+    <form onsubmit="makeComment(event, this)"
+          data-url="{{ url }}"
+          enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="mb-3">
+            {{ comment_form.content }}
+        </div>
+        <button type="submit"
+                class="btn btn-primary w-100 p-3">
+            Save
+        </button>
+
+    </form>
+</div>

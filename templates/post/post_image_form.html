@@ -1,0 +1,22 @@
+{% load static %}
+
+<div class="post-image-form input-group mb-3">
+    {{ post_image_form.id }}
+    {% if post_image_form.instance.pk %}
+        <div style="display: none">
+            {{ post_image_form.DELETE }}
+        </div>
+        <input type="text"
+               class="form-control"
+               aria-label="image_url"
+               name="image_url"
+               value="{{ post_image_form.instance.image_url.url }}"
+               readonly>
+    {% else %}
+        <input type="file"
+               name="image_url"
+               class="form-control"
+               accept="image/*">
+    {% endif %}
+    <button class="btn btn-danger delete-image" type="button" id="delete-btn">Delete</button>
+</div>

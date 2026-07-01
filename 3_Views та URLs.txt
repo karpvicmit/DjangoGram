@@ -1,0 +1,130 @@
+3 Views та URLs
+
+3.1 WEB-версія
+
+3.1.1 Реєстрація та аутентифікація:
+    - Форма реєстрації - 'GET /auth/signup'
+    - Обробка даних форми реєстрації - 'POST /auth/signup'
+    - Форма аутентифікації - 'GET /auth/login'
+    - Обробка даних форми аутентифікації - 'POST /auth/login'
+    - Деаутентифікація - 'POST /auth/logout'
+
+3.1.2 Профіль користувача:
+    - Відображення профілю дійсного користувача - 'GET /profile'
+    - Відображення профілю заданого користувача - 'GET /users/<int:user_id>/profile'
+    - Форма створення профілю користувача - 'GET /profile/create'
+    - Обробка даних форми створення профілю користувача - 'POST /profile/create'
+    - Форма редагування профілю користувача - 'GET /profile/edit'
+    - Обробка даних форми редагування профілю користувача - 'POST /profile/edit'
+    - Видалення профілю користувача - 'POST /profile/delete'
+
+3.1.3 Стрічка:
+    - Перегляд всіх постів дійсного користувача - 'GET /feed'
+
+3.1.4 Пости:
+    - Перегляд власних постів дійного користувача - 'GET /posts'
+    - Перегляд постів заданого користувача - 'GET /users/<int:user_id>/posts'
+    - Форма створення нового поста - 'GET /posts/create'
+    - Обробка даних форми створення нового поста - 'POST /posts/create'
+    - Форма редагування поста - 'GET /posts/<int:post_id>/edit'
+    - Обробка даних форми редагування поста - 'POST /posts/<int:post_id>/edit'
+    - Видалення поста - 'POST /posts/<int:post_id>/delete'
+
+3.1.5 Коментарі:
+    - Форма створення нового коментаря до поста - 'GET /posts/<int:post_id>/comments/create'
+    - Обробка даних форми створення нового коментаря до поста - 'POST /posts/<int:post_id>/comments/create'
+    - Форма редагування коментаря до поста - 'GET /posts/<int:post_id>/comments/<int:comment_id>/edit'
+    - Обробка даних форми редагування коментаря до поста - 'POST /posts/<int:post_id>/comments/<int:comment_id>/edit'
+    - Видалення коментаря до поста - 'POST /posts/<int:post_id>/comments/<int:comment_id>/delete'
+
+3.1.6 Теги:
+    - Форма створення нового тега до поста - 'GET /posts/<int:post_id>/tags/create'
+    - Обробка даних форми створення нового тега до поста - 'POST /posts/<int:post_id>/tags/create'
+    - Форма редагування тега до поста - 'GET /posts/<int:post_id>/tags/<int:tag_id>/edit'
+    - Обробка даних форми редагування тега до поста - 'POST /posts/<int:post_id>/tags/<int:tag_id>/edit'
+    - Видалення тега до поста - 'POST /posts/<int:post_id>/tags/<int:tag_id>/delete'
+
+    - Форма створення нового тега до коментаря - 'GET /comments/<int:comment_id>/tags/create'
+    - Обробка даних форми створення нового тега до коментаря - 'POST /comments/<int:comment_id>/tags/create'
+    - Форма редагування тега до коментаря - 'GET /comments/<int:comment_id>/tags/<int:tag_id>/edit'
+    - Обробка даних форми редагування тега до коментаря - 'POST /comments/<int:comment_id>/tags/<int:tag_id>/edit'
+    - Видалення тега до коментаря - 'POST /comments/<int:comment_id>/tags/<int:tag_id>/delete'
+
+3.1.7 Лайки (Діслайки):
+    - Додавання лайка (діслайка) до поста - 'POST /posts/<int:post_id>/like/<boolean:value>'
+    - Видалення лайка (діслайка) до поста - 'DELETE /posts/<int:post_id>/like'
+    - Додавання лайка (діслайка) до коментаря - 'POST /comments/<int:comment_id>/like/<boolean:value>'
+    - Видалення лайка (діслайка) до коментаря - 'DELETE /comments/<int:comment_id>/like'
+
+3.1.6 Підписка:
+    - Створення підписки - 'POST /followings/<int:following_id>'
+    - Видалення підписки - 'DELETE /followings/<int:following_id>'
+    - Перегляд підписок - 'GET /followings'
+    - Перегляд підписників - 'GET /followers'
+
+3.1.7 Повідомлення:
+    - Перегляд вхідних повідомлень - 'GET /messages/inbox>'
+    - Перегляд надісланих повідомлень - 'GET /messages/sent>'
+    - Форма створення нового повідомлення - 'GET /messages/create'
+    - Обробка даних форми створення нового повідомлення - 'POST /messages/create'
+    - Форма редагування повідомлення - 'GET /messages/<int:message_id>/edit'
+    - Обробка даних форми редагування повідомлення - 'POST /messages/<int:message_id>/edit'
+    - Видалення повідомлення - 'POST /messages/<int:message_id>/delete'
+
+3.2 REST API версія
+
+3.2.1 Реєстрація та аутентифікація:
+    - Реєстрація - 'POST /api/v1/auth/signup/'
+    - Аутентифікація - 'POST /api/v1/auth/login/'
+    - Деаутентифікація - 'POST /api/v1/auth/logout/'
+
+3.2.2 Профіль користувача:
+    - Отримання профілю користувача - 'GET /api/v1/users/<int:user_id>/profile'
+    - Створення профілю користувача - 'POST /api/v1/users/<int:user_id>/profile'
+    - Редагування профілю користувача - 'PUT /api/v1/users/<int:user_id>/profile'
+    - Видалення профілю користувача - 'DELETE /api/v1/users/<int:user_id>/profile'
+
+3.2.4 Пости:
+    - Отримання всіх постів користувача - 'GET /api/v1/users/<int:user_id>/posts'
+    - Створення нового поста - 'POST /api/v1/users/<int:user_id>/posts'
+    - Редагування поста - 'PUT /api/v1/users/<int:user_id>/posts/<int:post_id>'
+    - Видалення поста - 'DELETE /api/v1/users/<int:user_id>/posts/<int:post_id>'
+
+3.2.5 Коментарі:
+    - Отримання всіх коментарів до поста - 'GET /api/v1/posts/<int:post_id>/comments'
+    - Додавання коментаря до поста - 'POST /api/v1/posts/<int:post_id>/comments'
+    - Редагування коментаря до поста - 'PUT /api/v1/posts/<int:post_id>/comments/<int:comment_id>'
+    - Видалення коментаря до поста - 'DELETE /api/v1/posts/<int:post_id>/comments/<int:comment_id>'
+
+3.2.6 Теги:
+    - Отримання всіх тегів до поста - 'GET /api/v1/users/<int:user_id>/posts/<int:post_id>/tags'
+    - Додавання тега до поста - 'POST /api/v1/users/<int:user_id>/posts/<int:post_id>/tags'
+    - Редагування тега до поста - 'PUT /api/v1/users/<int:user_id>/posts/<int:post_id>/tags/<int:tag_id>'
+    - Видалення тега до поста - 'DELETE /api/v1/users/<int:user_id>/posts/<int:post_id>/tags/<int:tag_id>'
+
+    - Отримання всіх тегів до коментаря - 'GET /api/v1/users/<int:user_id>/comments/<int:comment_id>/tags'
+    - Додавання тега до коментаря - 'POST /api/v1/users/<int:user_id>/comments/<int:comment_id>/tags'
+    - Редагування тега до коментаря - 'PUT /api/v1/users/<int:user_id>/comments/<int:comment_id>/tags/<int:tag_id>'
+    - Видалення тега до коментаря - 'DELETE /api/v1/users/<int:user_id>/comments/<int:comment_id>/tags/<int:tag_id>'
+
+3.2.7 Лайки (Діслайки):
+    - Отримання всіх лайків (діслайків) до поста - 'GET /api/v1/users/<int:user_id>/posts/<int:post_id>/like/<boolean:value>'
+    - Додавання лайка (діслайка) до поста - 'POST /api/v1/users/<int:user_id>/posts/<int:post_id>/like/<boolean:value>'
+    - Видалення лайка (діслайка) до поста - 'DELETE /api/v1/users/<int:user_id>/posts/<int:post_id>/like'
+
+    - Отримання всіх лайків (діслайків) до коментаря - 'GET /api/v1/users/<int:user_id>/comments/<int:comment_id>/like/<boolean:value>'
+    - Додавання лайка (діслайка) до коментаря - 'POST /api/v1/users/<int:user_id>/comments/<int:comment_id>/like/<boolean:value>'
+    - Видалення лайка (діслайка) до коментаря - 'DELETE /api/v1/users/<int:user_id>/comments/<int:comment_id>/like'
+
+3.2.8 Підписка:
+    - Створення підписки користувача - 'POST /api/v1/users/<int:user_id>/follow/<int:following_id>'
+    - Видалення підписки користувача - 'DELETE /api/v1/users/<int:user_id>/follow/<int:following_id>'
+    - Отримання всіх підписок користувача - 'GET /api/v1/users/<int:user_id>/followings'
+    - Отримання всіх підписників користувача - 'GET /api/v1/users/<int:user_id>/followers'
+
+3.2.9 Повідомлення:
+    - Отримання вхідних повідомлень користувача - 'GET /api/v1/users/<int:user_id>/messages/inbox'
+    - Отримання надісланих повідомлень користувача - 'GET /api/v1/users/<int:user_id>/messages/sent'
+    - Створення повідомлення користувача - 'POST /api/v1/users/<int:user_id>/messages>'
+    - Редагування повідомлення користувача - 'PUT /api/v1/users/<int:user_id>/messages/<int:message_id>'
+    - Видалення повідомлення користувача - 'DELETE /api/v1/users/<int:user_id>/messages/<int:message_id>'
